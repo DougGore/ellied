@@ -7,8 +7,9 @@ class PixletManager:
     """
     def __init__(self, path="pixlets"):
         self.path = path
+        # Skip __init__.py, and hidden files like the ._name.py ones macOS leaves behind
         self.names = sorted(f[:-3] for f in os.listdir(path)
-                            if f.endswith(".py") and not f.startswith("_"))
+                            if f.endswith(".py") and f[0] not in "_.")
         self.index = -1
 
     def get_pixlet(self, name):
