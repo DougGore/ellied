@@ -1,5 +1,6 @@
-from time import sleep
-from random import randint, sample, random, choice
+from random import randint, choice
+
+TWINKLE_COUNT = 20
 
 class Twinkle:
     FX_NAME = "Twinkle"
@@ -11,22 +12,28 @@ class Twinkle:
         for index in range(len(self.led_array)):
             self.led_array[index] = [0, 0, 0]
 
-        indices = sample(range(0, len(self.led_array)), 20)
-        values = sample(range(127, 255), 20)
+        # Each twinkle is [led, brightness]
+        self.twinkles = []
+        for _ in range(min(TWINKLE_COUNT, len(self.led_array))):
+            self.twinkles.append([self.free_led(), randint(127, 255)])
 
-        self.twinkles = list(map(list, zip(indices, values)))
+    def free_led(self):
+        """Pick a random LED that isn't already twinkling."""
+        in_use = [twinkle[0] for twinkle in self.twinkles]
+        return choice([i for i in range(len(self.led_array)) if i not in in_use])
 
     def render(self, inputs):
-        t = inputs["time_delta"] * 128
+        fade = inputs["time_delta"] * 128
 
-        for index, twinkle in enumerate(self.twinkles):
+        for twinkle in self.twinkles:
             led, value = twinkle
 
-            self.led_array[led] = [value, value, value]
-
             if value <= 0:
-                indices = [i[0] for i in self.twinkles]
-                not_in_S = choice([x for x in range(len(self.led_array)) if x not in indices])
-                self.twinkles[index] = [not_in_S, 255]
+                # Faded out: turn it off and start a new twinkle elsewhere
+                self.led_array[led] = [0, 0, 0]
+                twinkle[0] = self.free_led()
+                twinkle[1] = 255
             else:
-                twinkle[1] -= t
+                level = int(value)
+                self.led_array[led] = [level, level, level]
+                twinkle[1] -= fade
