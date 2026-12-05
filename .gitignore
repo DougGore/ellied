@@ -3,3 +3,5 @@
 *.m4a
 *.mid
 *.pyoff
+.DS_Store
+__pycache__/
