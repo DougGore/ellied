@@ -58,6 +58,8 @@ if __name__ == "__main__":
     if fx:
         try:
             print(fx.FX_NAME)
+            fx_frames = 0
+            fx_start = time()
             while True:
                 fx.render(inputs)
 
@@ -66,6 +68,7 @@ if __name__ == "__main__":
                 inputs["time"] = tick - start_time
                 inputs["time_delta"] = tick - last_time
                 inputs["frames"] += 1
+                fx_frames += 1
 
                 last_time = tick
 
@@ -77,11 +80,17 @@ if __name__ == "__main__":
 
                     if fx_timeout < 0:
                         fx_timeout += args.time
-            
+
+                        print("  {:.1f} fps".format(fx_frames / (tick - fx_start)))
+                        fx_frames = 0
+                        fx_start = tick
+
                         fx_class = pixlet_manager.next_pixlet()
                         fx = fx_class(led_array)
                         print(fx.FX_NAME)
         except KeyboardInterrupt:
+            print("  {:.1f} fps".format(fx_frames / (time() - fx_start)))
+
             for i in range(len(led_array)):
                 led_array[i] = [0, 0, 0]
 
