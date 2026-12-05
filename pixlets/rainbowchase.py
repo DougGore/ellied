@@ -1,6 +1,4 @@
-import numpy as np
-
-class RedGreenWave:
+class RainbowChase:
     FX_NAME = "Rainbow chase"
     FX_DESC = "Rainbow chase"
 

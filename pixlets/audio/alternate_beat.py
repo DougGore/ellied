@@ -1,4 +1,4 @@
-# Holidays are Coming Pixlet
+# Alternate Beat Pixlet
 
 from time import sleep
 
@@ -9,9 +9,9 @@ light_cycle_colours = [
     [255, 255,   0]     # Yellow
 ]
 
-class AudioTest:
-    FX_NAME = "Holidays are Coming"
-    FX_DESC = "Inspired by a vintage fizzy drink commercial"
+class AlternateBeat:
+    FX_NAME = "Alternate beat"
+    FX_DESC = "Alternate LEDs swap on every beat"
 
     def __init__(self, led_array):
         self.led_array = led_array

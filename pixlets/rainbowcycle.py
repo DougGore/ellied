@@ -1,6 +1,4 @@
-import numpy as np
-
-class RedGreenWave:
+class RainbowCycle:
     FX_NAME = "Rainbow cycle"
     FX_DESC = "Rainbow cycle"
 

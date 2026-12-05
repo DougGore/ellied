@@ -1,11 +1,11 @@
-# Holidays are Coming Pixlet
+# Sparkle Pixlet
 
 from time import sleep
 from random import randint
 
 class Sparkle:
-    FX_NAME = "Pride Slide"
-    FX_DESC = "Show your pride"
+    FX_NAME = "Sparkle"
+    FX_DESC = "A single white sparkle hopping around the strip"
 
     def __init__(self, led_array):
         self.led_array = led_array
