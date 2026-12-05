@@ -1,37 +1,31 @@
 #!/usr/bin/env python3
 
-import importlib
-import pkgutil
-import inspect
-import numpy as np
-import argparse
-from time import time, sleep
+import clock
 from ledstrip import LedStrip
 from pixlet_manager import PixletManager
 
-def get_pixlet(reference):
-    pixlet_module = importlib.import_module(reference)
+def run(config, fx_name=None, fx_time=60):
+    """Run pixlets on the strip described by config, forever.
 
-    pixlet_classlist = inspect.getmembers(pixlet_module, inspect.isclass)
-
-    # Get first class
-    return pixlet_classlist[0][1]
-
-if __name__ == "__main__":
-    multi_fx = True
-
+    With fx_name, run just that pixlet; otherwise move on to the next
+    pixlet every fx_time seconds.
+    """
     print("Ellie D - The girl with rainbows in her hair")
 
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--fx")
-    parser.add_argument("--time", type=int, default=5)
-    args = parser.parse_args()
+    led_strip = LedStrip(config.LED_COUNT)
+    led_array = [[0, 0, 0] for _ in range(config.LED_COUNT)]
+    pixlet_manager = PixletManager("pixlets")
 
-    led_strip = LedStrip()
-    led_array = np.empty([150, 3], dtype=np.uint8)
+    if fx_name:
+        fx_class = pixlet_manager.get_pixlet(fx_name)
+        if fx_class is None:
+            print("Effect not found!")
+            return
+    else:
+        fx_class = pixlet_manager.next_pixlet()
 
-    start_time = time()
-    last_time = start_time
+    fx = fx_class(led_array)
+    print(fx.FX_NAME)
 
     inputs = {
         "time": 0,
@@ -39,60 +33,59 @@ if __name__ == "__main__":
         "frames": 0
     }
 
-    pixlet_manager = PixletManager("pixlets")
+    frame_time = 1 / config.FPS
+    start_time = clock.now()
+    last_time = start_time
+    next_frame = start_time
+    fx_start = start_time
+    fx_frames = 0
 
-    if args.fx:
-        multi_fx = False
-        fx_class = pixlet_manager.get_pixlet(args.fx)
-    else:
-        fx_class = pixlet_manager.next_pixlet()
-    
-    if fx_class is None:
-        print("Effect not found!")
-        fx = None
-    else:
-        fx = fx_class(led_array)
-        
-    fx_timeout = args.time
+    try:
+        while True:
+            tick = clock.now()
+            inputs["time"] = tick - start_time
+            inputs["time_delta"] = tick - last_time
+            last_time = tick
 
-    if fx:
-        try:
-            print(fx.FX_NAME)
-            fx_frames = 0
-            fx_start = time()
-            while True:
-                fx.render(inputs)
-
-                tick = time()
-
-                inputs["time"] = tick - start_time
-                inputs["time_delta"] = tick - last_time
-                inputs["frames"] += 1
-                fx_frames += 1
-
-                last_time = tick
-
-                led_strip.display(led_array)
-                # sleep(50 / 1000.0)
-
-                if multi_fx:
-                    fx_timeout -= inputs["time_delta"]
-
-                    if fx_timeout < 0:
-                        fx_timeout += args.time
-
-                        print("  {:.1f} fps".format(fx_frames / (tick - fx_start)))
-                        fx_frames = 0
-                        fx_start = tick
-
-                        fx_class = pixlet_manager.next_pixlet()
-                        fx = fx_class(led_array)
-                        print(fx.FX_NAME)
-        except KeyboardInterrupt:
-            print("  {:.1f} fps".format(fx_frames / (time() - fx_start)))
-
-            for i in range(len(led_array)):
-                led_array[i] = [0, 0, 0]
-
+            fx.render(inputs)
             led_strip.display(led_array)
 
+            inputs["frames"] += 1
+            fx_frames += 1
+
+            if not fx_name and tick - fx_start >= fx_time:
+                print("  {:.1f} fps".format(fx_frames / (tick - fx_start)))
+                fx_frames = 0
+                fx_start = tick
+
+                fx = pixlet_manager.next_pixlet()(led_array)
+                print(fx.FX_NAME)
+
+            # Wait for the next frame. If we're running late, start
+            # again from now rather than rushing to catch up.
+            next_frame += frame_time
+            wait = next_frame - clock.now()
+            if wait > 0:
+                clock.sleep(wait)
+            else:
+                next_frame = clock.now()
+
+    except KeyboardInterrupt:
+        print("  {:.1f} fps".format(fx_frames / (clock.now() - fx_start)))
+
+        for i in range(len(led_array)):
+            led_array[i] = [0, 0, 0]
+
+        led_strip.display(led_array)
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--fx", help="run just this pixlet (module name, e.g. rocket)")
+    parser.add_argument("--time", type=int, default=5, help="seconds per pixlet")
+    parser.add_argument("--config", default="tree", help="device config from config/")
+    args = parser.parse_args()
+
+    config = __import__("config." + args.config, None, None, ["x"])
+    run(config, args.fx, args.time)

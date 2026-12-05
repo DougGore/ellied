@@ -26,7 +26,7 @@ class MyEffect:
     FX_NAME = "My effect"          # shown when the effect starts
     FX_DESC = "What it looks like"
 
-    def __init__(self, led_array):  # numpy uint8 array, shape [led_count, 3], RGB
+    def __init__(self, led_array):  # plain list of [r, g, b], one per LED
         self.led_array = led_array
 
     def render(self, inputs):       # called once per frame; write colours into led_array
@@ -38,10 +38,12 @@ class MyEffect:
 or each other.
 
 Gotchas:
-- Animate with `time` / `time_delta`, never per frame. The frame rate differs between the
-  Mac and the Pi.
-- Keep values within 0–255 and convert to `int` before doing maths on values read back from
-  `led_array`. While it is still a numpy `uint8` array, numpy 2 wraps on overflow.
+- Animate with `time` / `time_delta`, never per frame. The frame rate is set per device in
+  `config/` and differs between the Pi, the Pico and the Mac. If an effect used to depend on
+  frames (rocket, fallingsnow, festivefire), its rates are calibrated to the frame rate measured
+  on the tree, so it looks the same. Keep that calibration when changing them.
+- Aim for whole numbers within 0–255. The strip driver clamps and rounds anyway, so a stray
+  float or overshoot won't crash, but `check_pixlets.py` will flag it.
 - Write whole LEDs (`led_array[i] = [r, g, b]`). Never change a single channel in place
   (`led_array[i][0] = …`): rows may be shared lists, such as entries from a colour table.
 - Only use `math` and `random` (no `random.sample`, which MicroPython lacks).
@@ -60,9 +62,18 @@ lists of `[r, g, b]` with a trailing comment naming each colour.
 python3 ellied.py                    # cycle through all pixlets, 5s each
 python3 ellied.py --fx aurora        # one pixlet by module name
 python3 ellied.py --time 60          # how the Pi runs it (see ellied.service)
+python3 ellied.py --config tree      # device settings from config/ (tree is the default)
+python3 check_pixlets.py             # test every pixlet, no strip needed
 ```
 
-`ledstrip.py` uses `rpi_ws281x` on the Pi and falls back to the `vrtneopixel` simulator elsewhere.
+How it fits together:
+- `ellied.py`: `run(config, …)` is the main loop, with a fixed frame rate (`config.FPS`). It
+  prints each effect's average fps when the effect ends.
+- `clock.py`: the only code that differs between CPython and MicroPython time.
+- `pixlet_manager.py`: finds pixlets with `os.listdir` and imports each one when it comes up.
+- `config/<device>.py`: plain Python settings per device (`LED_COUNT`, `FPS`).
+- `ledstrip.py` uses `rpi_ws281x` on the Pi and falls back to the `vrtneopixel` simulator
+  elsewhere. It clamps colour values to 0–255.
 
 ## Hardware
 
@@ -76,13 +87,15 @@ python3 ellied.py --time 60          # how the Pi runs it (see ellied.service)
 
 ## Architecture decisions
 
-- **No numpy in the core or in shared pixlets.** `led_array` is becoming a plain list of
+- **No numpy in the core or in shared pixlets.** `led_array` is a plain list of
   `[r, g, b]`, and pixlets use only `math` and `random`, so the same code runs under CPython
   (Pi, desktop) and MicroPython (Pico). The strip driver converts values to `int` and clamps
   them to 0–255. numpy is allowed only in Pi-only audio analysis.
-- Work in progress on the `pico` branch: a shared loop, a shared loader, `clock.py`, per-device
-  `config/`, and drivers in `strips/`. Until that lands, the description above shows the
-  old numpy contract.
+- **A fixed frame rate (100 fps on the tree).** On the Pi 3 the strip tops out at about 160 fps.
+  Before the frame rate was fixed, the busier effects ran at about 107 fps, so 100 keeps motion
+  as smooth and leaves CPU free.
+- Next: strip drivers move into `strips/` (ws281x, apa102, simulator) and the Pico runs the
+  same `ellied.run()` with `config/pico.py`.
 
 ## Direction
 
