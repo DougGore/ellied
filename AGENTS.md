@@ -40,8 +40,13 @@ or each other.
 Gotchas:
 - Animate with `time` / `time_delta`, never per frame. The frame rate differs between the
   Mac and the Pi.
-- `led_array` is `uint8`. Clamp values to 0–255 *before* writing them, and convert to `int` before
-  doing maths on values read back out of it, because numpy 2 wraps on overflow.
+- Keep values within 0–255 and convert to `int` before doing maths on values read back from
+  `led_array`. While it is still a numpy `uint8` array, numpy 2 wraps on overflow.
+- Write whole LEDs (`led_array[i] = [r, g, b]`). Never change a single channel in place
+  (`led_array[i][0] = …`): rows may be shared lists, such as entries from a colour table.
+- Only use `math` and `random` (no `random.sample`, which MicroPython lacks).
+- Run `python3 check_pixlets.py` after changing a pixlet. It runs every pixlet for 30
+  simulated seconds on a plain list and reports crashes and out-of-range colours.
 
 ## Style
 
