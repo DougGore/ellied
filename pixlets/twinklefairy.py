@@ -1,6 +1,6 @@
 from time import sleep
 from random import randint
-import numpy as np
+from math import sin, pi
 
 class TwinkleFairy:
     FX_NAME = "Twinkle Fairy"
@@ -26,7 +26,7 @@ class TwinkleFairy:
         f = 64
 
         for i in pixel_range:
-            y = (np.sin(((2 * np.pi * f * i) + t * 500) / Fs) * 0.5) + 0.5
+            y = (sin(((2 * pi * f * i) + t * 500) / Fs) * 0.5) + 0.5
             self.led_array[i] = [
                 int(r * y),
                 int(g * y),

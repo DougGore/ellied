@@ -1,4 +1,3 @@
-import numpy as np
 from random import randint, random
 
 class Rocket:
@@ -18,13 +17,9 @@ class Rocket:
         self.explosion_time = 0
         self.explosion_particles = []
 
-        for i in range (len(self.led_array)):
-            self.led_array[0]
-
     def fadeToBlack(self, ledNo, fadeValue):
         r, g, b = self.led_array[ledNo]
         
-        # Convert to Python int to avoid numpy overflow
         r = int(r)
         g = int(g)
         b = int(b)

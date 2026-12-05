@@ -1,4 +1,3 @@
-import numpy as np
 from math import sin, cos, pi
 
 class Aurora:

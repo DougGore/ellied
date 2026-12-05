@@ -1,4 +1,4 @@
-import numpy as np
+from math import sin
 from random import random, randint
 
 class FallingSnow:
@@ -51,7 +51,7 @@ class FallingSnow:
                 continue
             
             # Twinkle effect - gentle pulsing
-            twinkle = abs(np.sin(snowflake['twinkle_phase'])) * 0.4 + 0.6
+            twinkle = abs(sin(snowflake['twinkle_phase'])) * 0.4 + 0.6
             brightness = int(snowflake['brightness'] * twinkle)
             
             # Cool blue-white color

@@ -1,4 +1,4 @@
-import numpy as np
+from math import sin, pi
 
 class CentralPulse:
     FX_NAME = "Central pulse"
@@ -16,7 +16,7 @@ class CentralPulse:
         f = 2
 
         for i in range(mid_point):
-            raw = np.sin(((2 * np.pi * f * i) + t * 200) / mid_point)
+            raw = sin(((2 * pi * f * i) + t * 200) / mid_point)
             y = int(raw * 127.5 + 127.5)
             if y < 0:
                 y = 0

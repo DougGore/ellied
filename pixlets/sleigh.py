@@ -1,4 +1,3 @@
-import numpy as np
 from math import sin
 
 class SantasSleigh:
@@ -79,6 +78,9 @@ class SantasSleigh:
             brightness = int(200 * sparkle * (1 - i / 20))  # Fade with distance
             
             # Blend with existing color (magic dust sparkles)
-            self.led_array[led_idx][0] = min(255, self.led_array[led_idx][0] + brightness)
-            self.led_array[led_idx][1] = min(255, self.led_array[led_idx][1] + brightness)
-            self.led_array[led_idx][2] = min(255, self.led_array[led_idx][2] + brightness)
+            r, g, b = self.led_array[led_idx]
+            self.led_array[led_idx] = [
+                min(255, int(r) + brightness),
+                min(255, int(g) + brightness),
+                min(255, int(b) + brightness)
+            ]
