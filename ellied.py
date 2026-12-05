@@ -1,8 +1,17 @@
 #!/usr/bin/env python3
 
 import clock
-from ledstrip import LedStrip
 from pixlet_manager import PixletManager
+
+def load_strip(config):
+    """The strip driver named in config, or the simulator if it can't load here."""
+    try:
+        strip = __import__("strips." + config.STRIP, None, None, ["x"])
+    except ImportError as e:
+        print("Can't use the {} strip here ({}), using the simulator".format(config.STRIP, e))
+        strip = __import__("strips.simulator", None, None, ["x"])
+
+    return strip.LedStrip(config)
 
 def run(config, fx_name=None, fx_time=60):
     """Run pixlets on the strip described by config, forever.
@@ -12,7 +21,7 @@ def run(config, fx_name=None, fx_time=60):
     """
     print("Ellie D - The girl with rainbows in her hair")
 
-    led_strip = LedStrip(config.LED_COUNT)
+    led_strip = load_strip(config)
     led_array = [[0, 0, 0] for _ in range(config.LED_COUNT)]
     pixlet_manager = PixletManager("pixlets")
 

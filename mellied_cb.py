@@ -3,7 +3,8 @@
 import numpy as np
 import pyaudio
 from time import time, sleep
-from ledstrip import LedStrip
+from strips.ws281x import LedStrip
+from config import tree
 from pixlet_manager import PixletManager
 
 from aubio import tempo, onset, source
@@ -59,7 +60,7 @@ def pyaudio_callback(_in_data, _frame_count, _time_info, _status):
 if __name__ == "__main__":
     print("Ellie D - The girl with rainbows in her hair")
 
-    led_strip = LedStrip()
+    led_strip = LedStrip(tree)
     led_array = np.empty([150, 3], dtype=np.uint8)
 
     start_time = time()
