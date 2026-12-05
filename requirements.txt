@@ -1,2 +1,3 @@
+numpy
 aubio
 pyaudio

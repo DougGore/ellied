@@ -1,0 +1,84 @@
+import numpy as np
+from math import sin
+
+class SantasSleigh:
+    FX_NAME = "Santa's Sleigh"
+    FX_DESC = "Santa and his reindeer traveling up the Christmas tree"
+
+    def __init__(self, led_array):
+        self.led_array = led_array
+        self.num_leds = len(led_array)
+        
+        # Initialize with dark
+        for index in range(self.num_leds):
+            self.led_array[index] = [0, 0, 0]
+
+    def render(self, inputs):
+        """
+        Creates a sleigh effect with Santa (bright red) and 8 reindeer (golden brown)
+        traveling up the spiral. Leaves a fading magical dust trail behind.
+        """
+        t = inputs["time"]
+        
+        # Clear array
+        for i in range(self.num_leds):
+            self.led_array[i] = [0, 0, 0]
+        
+        # Sleigh travels up the tree, looping smoothly
+        # Speed in LEDs per second
+        speed = 12
+        sleigh_position = (t * speed) % self.num_leds
+        
+        # Reindeer parameters
+        reindeer_count = 8
+        reindeer_spacing = 6  # LEDs between each reindeer
+        santa_sleigh_length = 8  # Length of the sleigh/Santa
+        
+        # Draw reindeer (in front, going up)
+        for r in range(reindeer_count):
+            # Position of this reindeer
+            reindeer_pos = sleigh_position + (reindeer_count - r) * reindeer_spacing
+            reindeer_pos = reindeer_pos % self.num_leds
+            
+            # Each reindeer is 2 LEDs wide
+            for offset in range(2):
+                led_idx = int(reindeer_pos + offset) % self.num_leds
+                
+                # Rudolph (leading reindeer, r=0) has a bright red nose
+                if r == 0 and offset == 1:
+                    self.led_array[led_idx] = [255, 0, 0]  # Bright red nose
+                else:
+                    # Brown/golden color for reindeer - brighter toward front
+                    brightness = 255 - (r * 20)  # Fade back
+                    self.led_array[led_idx] = [
+                        int(brightness * 0.6),   # Red component
+                        int(brightness * 0.4),   # Green component (brownish)
+                        int(brightness * 0.1)    # Minimal blue
+                    ]
+        
+        # Draw Santa's sleigh (bright red, in the back)
+        for i in range(santa_sleigh_length):
+            pos = (sleigh_position - i) % self.num_leds
+            led_idx = int(pos)
+            
+            # Bright red sleigh
+            brightness = 255
+            self.led_array[led_idx] = [
+                brightness,  # Red
+                int(brightness * 0.1),  # Slight green
+                int(brightness * 0.1)   # Slight blue
+            ]
+        
+        # Add magical sparkle dust trail behind
+        for i in range(1, 20):
+            dust_pos = (sleigh_position - santa_sleigh_length - i) % self.num_leds
+            led_idx = int(dust_pos)
+            
+            # Fading sparkle - white with decreasing brightness
+            sparkle = sin(t * 5 + i) * 0.5 + 0.5  # Twinkling
+            brightness = int(200 * sparkle * (1 - i / 20))  # Fade with distance
+            
+            # Blend with existing color (magic dust sparkles)
+            self.led_array[led_idx][0] = min(255, self.led_array[led_idx][0] + brightness)
+            self.led_array[led_idx][1] = min(255, self.led_array[led_idx][1] + brightness)
+            self.led_array[led_idx][2] = min(255, self.led_array[led_idx][2] + brightness)
