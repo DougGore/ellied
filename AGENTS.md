@@ -47,8 +47,10 @@ Gotchas:
 - Write whole LEDs (`led_array[i] = [r, g, b]`). Never change a single channel in place
   (`led_array[i][0] = …`): rows may be shared lists, such as entries from a colour table.
 - Only use `math` and `random` (no `random.sample`, which MicroPython lacks).
-- Run `python3 check_pixlets.py` after changing a pixlet. It runs every pixlet for 30
-  simulated seconds on a plain list and reports crashes and out-of-range colours.
+- Run `python3 check_pixlets.py` and `micropython check_pixlets.py` after changing a pixlet.
+  It runs every pixlet for 30 simulated seconds on a plain list and reports crashes and
+  out-of-range colours. (The Mac's MicroPython has full-precision floats; the Pico's are
+  32-bit, so very large `time` values lose precision there.)
 
 ## Style
 
@@ -64,6 +66,8 @@ python3 ellied.py --fx aurora        # one pixlet by module name
 python3 ellied.py --time 60          # how the Pi runs it (see ellied.service)
 python3 ellied.py --config tree      # device settings from config/ (tree is the default)
 python3 check_pixlets.py             # test every pixlet, no strip needed
+micropython check_pixlets.py         # ... and under MicroPython (brew install micropython)
+./deploy_pico.sh                     # copy to a Pico over USB with mpremote, see pico/README.md
 ```
 
 How it fits together:
@@ -71,9 +75,15 @@ How it fits together:
   prints each effect's average fps when the effect ends.
 - `clock.py`: the only code that differs between CPython and MicroPython time.
 - `pixlet_manager.py`: finds pixlets with `os.listdir` and imports each one when it comes up.
-- `config/<device>.py`: plain Python settings per device (`LED_COUNT`, `FPS`).
-- `ledstrip.py` uses `rpi_ws281x` on the Pi and falls back to the `vrtneopixel` simulator
-  elsewhere. It clamps colour values to 0–255.
+- `config/<device>.py`: plain Python settings per device. `tree.py` is the Pi, `pico.py` is the
+  Pico. `STRIP` names the driver, alongside `LED_COUNT`, `FPS`, `BRIGHTNESS` and pins.
+- `strips/<name>.py`: one driver per strip type, each a `LedStrip(config)` with
+  `display(led_array)` that clamps to 0–255. `ws281x` is the tree (rpi_ws281x, needs root),
+  `apa102` is the Pico (SPI, with SK9822 support), and `simulator` is the desktop. If the
+  configured driver can't load (e.g. on the Mac), `ellied.py` falls back to the simulator.
+- `pico/main.py` runs `ellied.run(config.pico)` at power-up. `pico/README.md` covers wiring
+  and deploying.
+- `mellied*.py` are unfinished audio experiments (Pi only, need numpy, aubio, pyaudio).
 
 ## Hardware
 
@@ -81,9 +91,10 @@ How it fits together:
 - 150 × WS281x (GRB) on GPIO 18, brightness 64.
 - The strip is **snaked** around the tree, not a neat spiral, so LED index does not map
   simply to height or angle.
-- A Raspberry Pi Pico (MicroPython) driving a separate, standalone APA102 strip is in
-  prototype (not yet in the repo). The goal is for the Pi and the Pico to **share the same
-  pixlets**, so both platforms and strip types can be deployed and maintained from one codebase.
+- A Raspberry Pi Pico (MicroPython) drives a separate, standalone APA102 strip. It **shares
+  the same loop and pixlets** as the tree, so both platforms and strip types are deployed and
+  maintained from one codebase. The prototype was unstable, probably wiring, power or signal
+  levels (see `pico/README.md`). The original is preserved in commit `3d1073a`.
 
 ## Architecture decisions
 
@@ -94,8 +105,6 @@ How it fits together:
 - **A fixed frame rate (100 fps on the tree).** On the Pi 3 the strip tops out at about 160 fps.
   Before the frame rate was fixed, the busier effects ran at about 107 fps, so 100 keeps motion
   as smooth and leaves CPU free.
-- Next: strip drivers move into `strips/` (ws281x, apa102, simulator) and the Pico runs the
-  same `ellied.run()` with `config/pico.py`.
 
 ## Direction
 
