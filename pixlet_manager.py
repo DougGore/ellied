@@ -1,40 +1,31 @@
-import importlib
-import pkgutil
-import inspect
-from itertools import cycle
+import os
 
 class PixletManager:
-    """ Load and manage pixlet effects
+    """Find the pixlets in a folder and load each one when it's needed.
+
+    Works under both CPython and MicroPython.
     """
     def __init__(self, path="pixlets"):
-        """ Initial pixel
-
-        Args:
-            path (str, optional): [description]. Defaults to "pixlets".
-        """
-        self.pixlet_list = {}
-        py_path = path.replace("/", ".")
-
-        for (a, module, c) in pkgutil.iter_modules([path]):
-            if c is False:
-                pixlet_class = self.import_pixlet("{}.{}".format(py_path, module))
-                self.pixlet_list[module] = pixlet_class
-
-        self.pixlet_iter = cycle(self.pixlet_list.values())
-
-    def import_pixlet(self, reference):
-        pixlet_module = importlib.import_module(reference)
-
-        pixlet_classlist = inspect.getmembers(pixlet_module, inspect.isclass)
-
-        # Get first class
-        return pixlet_classlist[0][1]
-
-    def next_pixlet(self):
-        return next(self.pixlet_iter)
+        self.path = path
+        self.names = sorted(f[:-3] for f in os.listdir(path)
+                            if f.endswith(".py") and not f.startswith("_"))
+        self.index = -1
 
     def get_pixlet(self, name):
-        if name in self.pixlet_list:
-            return self.pixlet_list[name]
-        
+        """Import a pixlet by module name and return its effect class, or None."""
+        if name not in self.names:
+            return None
+
+        module = __import__(self.path.replace("/", ".") + "." + name, None, None, ["x"])
+
+        # The effect is the class with a render method
+        for value in module.__dict__.values():
+            if isinstance(value, type) and hasattr(value, "render"):
+                return value
+
         return None
+
+    def next_pixlet(self):
+        """The next pixlet in the folder, going round in alphabetical order."""
+        self.index = (self.index + 1) % len(self.names)
+        return self.get_pixlet(self.names[self.index])

@@ -5,25 +5,16 @@
 #   python3 check_pixlets.py                 # all pixlets
 #   python3 check_pixlets.py pixlets/audio   # another folder
 
-import os
 import sys
+from pixlet_manager import PixletManager
 
 LED_COUNT = 150
-FPS = 40
+FPS = 100
 SECONDS = 30
 
 
-def pixlet_class(module):
-    """The class in the module that has a render method."""
-    for value in module.__dict__.values():
-        if isinstance(value, type) and hasattr(value, "render"):
-            return value
-    return None
-
-
-def check(folder, name):
-    module = __import__(folder.replace("/", ".") + "." + name, None, None, ["x"])
-    fx_class = pixlet_class(module)
+def check(pixlet_manager, name):
+    fx_class = pixlet_manager.get_pixlet(name)
     if fx_class is None:
         return "no class with a render method"
 
@@ -53,12 +44,12 @@ def check(folder, name):
 
 if __name__ == "__main__":
     folder = sys.argv[1] if len(sys.argv) > 1 else "pixlets"
-    names = sorted(f[:-3] for f in os.listdir(folder) if f.endswith(".py") and not f.startswith("_"))
+    pixlet_manager = PixletManager(folder)
     failed = 0
 
-    for name in names:
+    for name in pixlet_manager.names:
         try:
-            error = check(folder, name)
+            error = check(pixlet_manager, name)
         except Exception as e:
             error = "crashed: {}: {}".format(type(e).__name__, e)
 
