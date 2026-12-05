@@ -1,5 +1,11 @@
 from random import randint, random
 
+# Rocket used to move and fade once per frame. These match how it looked on
+# the tree at the 107 fps measured on the Pi 3: 0.5 LEDs per frame, and each LED
+# had a 5 in 11 chance of fading each frame.
+ROCKET_SPEED = 53.5      # LEDs per second
+FADES_PER_SECOND = 48.6  # average fade steps per LED per second
+
 class Rocket:
     FX_NAME = "Rocket"
     FX_DESC = "Rocket with firework explosion"
@@ -34,10 +40,12 @@ class Rocket:
         """Draw rocket with explosion at the top."""
 
         Fs = len(self.led_array)
-            
-        # fade brightness all LEDs one step
+        dt = inputs["time_delta"]
+
+        # fade brightness all LEDs one step, randomly so the trail sparkles
+        fade_chance = FADES_PER_SECOND * dt
         for j in range(Fs):
-            if (not self.meteorRandomDecay) or (randint(0, 10) > 5):
+            if (not self.meteorRandomDecay) or (random() < fade_chance):
                 self.fadeToBlack(j, self.meteorTrailDecay)
         
         # Handle explosion
@@ -77,12 +85,12 @@ class Rocket:
                 self.explosion_particles = []
         
         else:
-            # draw meteor at half speed (increment by 0.5 instead of 1)
+            # draw meteor
             for j in range(self.meteorSize):
                 if (self.i - j < Fs) and (self.i - j >= 0):
                     self.led_array[int(self.i - j)] = [self.red, self.green, self.blue]
 
-            self.i += 0.5
+            self.i += ROCKET_SPEED * dt
 
             # Check if rocket reached the top - trigger explosion
             if self.i >= Fs:

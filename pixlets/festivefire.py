@@ -1,6 +1,10 @@
 from random import random
 from math import sin
 
+# The flicker noise used to change once per frame. It now changes at a fixed rate,
+# the 107 fps measured on the Pi 3, whatever the frame rate.
+NOISE_STEPS_PER_SECOND = 107
+
 class FestiveFire:
     FX_NAME = "Festive Fire"
     FX_DESC = "Warm flickering fire glow with cozy orange and red tones"
@@ -11,6 +15,7 @@ class FestiveFire:
         
         # Random noise for realistic flickering
         self.noise = [random() for _ in range(self.num_leds)]
+        self.noise_timer = 0
 
     def render(self, inputs):
         """
@@ -20,9 +25,12 @@ class FestiveFire:
         t = inputs["time"]
         
         # Update noise for flickering effect
-        for i in range(self.num_leds):
-            self.noise[i] += (random() - 0.5) * 0.15
-            self.noise[i] = max(0, min(1, self.noise[i]))
+        self.noise_timer += inputs["time_delta"]
+        while self.noise_timer >= 1 / NOISE_STEPS_PER_SECOND:
+            self.noise_timer -= 1 / NOISE_STEPS_PER_SECOND
+            for i in range(self.num_leds):
+                self.noise[i] += (random() - 0.5) * 0.15
+                self.noise[i] = max(0, min(1, self.noise[i]))
         
         for i in range(self.num_leds):
             # Position along tree - top has higher index
