@@ -6,8 +6,9 @@ LED_COUNT = 150
 LED_PIN = 18        # GPIO 18 uses PWM
 BRIGHTNESS = 64     # 0 for darkest, 255 for brightest
 
-# Gamma correction makes fades and dim colours look more natural (see
-# strips/gamma_table). 1.0 is off. On trial, not yet decided.
+# Gamma correction (see strips/gamma_table). 1.0 is off. Tried 2.2 on the
+# tree (Dec 2026): no visible gain on fades at this brightness, it just made
+# dim colours darker, and effects were tuned by eye without it. Left off.
 GAMMA = 1.0
 
 # Home Assistant control over MQTT (see control.py). The login goes in
