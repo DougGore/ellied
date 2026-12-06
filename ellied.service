@@ -3,6 +3,11 @@
 
 [Unit]
 Description=Ellie D Christmas lights
+# Start once the network is up, and (more importantly) be stopped before it
+# goes down when shutting down, so Home Assistant hears Ellie D disconnect
+# and can show "Safe to switch off" straight away
+Wants=network-online.target
+After=network-online.target
 
 [Service]
 # Runs as root: rpi_ws281x needs it to drive the strip

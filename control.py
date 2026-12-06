@@ -49,7 +49,9 @@ class Control:
         client.will_set(self.topic + "power", will, retain=True)
         client.on_connect = self.on_connect
         client.on_message = self.on_message
-        client.connect_async(self.config.MQTT_HOST, self.config.MQTT_PORT)
+        # A short keepalive, so if we vanish without disconnecting (e.g. the
+        # network goes first) the broker notices in about 15s rather than 90
+        client.connect_async(self.config.MQTT_HOST, self.config.MQTT_PORT, keepalive=10)
         client.loop_start()
         return client
 
