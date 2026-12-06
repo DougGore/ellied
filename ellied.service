@@ -1,9 +1,16 @@
+# Installed by install_service.sh, which fills in the folder the checkout
+# lives in. Edit this template, then rerun install_service.sh.
+
 [Unit]
-Description=Xmas lights autostart service
+Description=Ellie D Christmas lights
 
 [Service]
-WorkingDirectory=/home/pi/ellied
-ExecStart="/home/pi/ellied/ellied.py" --time 60
+# Runs as root: rpi_ws281x needs it to drive the strip
+WorkingDirectory=@ELLIED_DIR@
+ExecStart=/usr/bin/python3 @ELLIED_DIR@/ellied.py --time 60
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=5
 StandardOutput=journal
 
 [Install]

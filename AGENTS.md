@@ -91,7 +91,9 @@ How it fits together:
 
 ## Hardware
 
-- Raspberry Pi 3, running `ellied.service` under systemd.
+- Raspberry Pi 3, running `ellied.service` under systemd (alias `xmaslights`). The committed
+  file is a template with no paths or usernames: install it with `./install_service.sh`
+  from the checkout on the Pi. Deploy with `git pull` and `sudo systemctl restart ellied`.
 - 150 × WS281x (GRB) on GPIO 18, brightness 64.
 - The strip is **snaked** around the tree, not a neat spiral, so LED index does not map
   simply to height or angle.
