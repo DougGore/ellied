@@ -1,21 +1,14 @@
 from math import sin
 from random import random
 
-# Every LED is its own flickering flame, so the whole tree glows like candles.
+# The whole tree glows like firelight: a warm amber whose brightness
+# flickers, golden at its brightest and deep orange as it dims.
 STEPS_PER_SECOND = 40   # how often the flames flicker, whatever the frame rate
-
-def heat_colour(heat):
-    """0-255 heat as fire: black, then deep red, orange and a warm yellow."""
-    if heat < 85:
-        return [heat * 3, 0, 0]
-    elif heat < 170:
-        return [255, (heat - 85) * 2, 0]
-    else:
-        return [255, 170 + (heat - 170), (heat - 170) // 2]
+BRIGHTNESS = 0.6        # kept low so it glows rather than glares
 
 class FestiveFire:
     FX_NAME = "Festive Fire"
-    FX_DESC = "The whole tree flickering like candle flames"
+    FX_DESC = "The whole tree flickering with warm firelight"
 
     def __init__(self, led_array):
         self.led_array = led_array
@@ -28,11 +21,11 @@ class FestiveFire:
 
     def step(self):
         for i in range(len(self.flame)):
-            if random() < 0.08:
+            if random() < 0.12:
                 # New flicker; now and then a gust makes the flame dip low
-                self.target[i] = random() * 0.25 if random() < 0.05 else 0.5 + random() * 0.5
+                self.target[i] = random() * 0.3 if random() < 0.08 else 0.55 + random() * 0.45
 
-            self.flame[i] += (self.target[i] - self.flame[i]) * 0.3
+            self.flame[i] += (self.target[i] - self.flame[i]) * 0.35
 
     def render(self, inputs):
         self.step_timer += inputs["time_delta"]
@@ -48,7 +41,11 @@ class FestiveFire:
             f = (flame[i - 1] + flame[i] * 2 + flame[(i + 1) % n]) / 4
 
             # Brighter and darker patches drifting slowly along the tree
-            patch = 0.5 + 0.5 * sin(i * 0.12 - t * 0.6) * sin(i * 0.05 + t * 0.35 + 1)
+            patch = 0.25 + (1 - 0.25) * (0.5 + 0.5 * sin(i * 0.1 - t * 0.6) * sin(i * 0.04 + t * 0.35 + 1))
 
-            heat = 20 + f * patch * 160
-            self.led_array[i] = heat_colour(int(heat))
+            level = f * patch
+            self.led_array[i] = [
+                int(255 * level * BRIGHTNESS),
+                int((50 + 100 * level) * level * BRIGHTNESS),   # deep orange when dim, golden when bright
+                int(20 * level ** 3 * BRIGHTNESS)               # a touch of warmth at the very brightest
+            ]
