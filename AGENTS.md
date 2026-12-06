@@ -105,6 +105,9 @@ How it fits together:
   stops Ellie D, which is ordered to happen just before the network goes down. That is late in
   the shutdown but **not the very end**: automations that cut power should wait about 15s more. The MQTT login lives in `config/secrets.py` (git-ignored; see
   `config/secrets_example.py`). Needs `python3-paho-mqtt` on the Pi.
+- `layout.py` gives pixlets their `positions`. `tools/map_tree.py` (desktop only, needs OpenCV
+  in `tools/venv`, see `tools/README.md`) makes `config/tree_map.py` with a camera, lighting
+  LEDs one at a time through `tools/light_leds.py` on the Pi.
 - `mellied*.py` are unfinished audio experiments (Pi only, need numpy, aubio, pyaudio).
 
 ## Hardware

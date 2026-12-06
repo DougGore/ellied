@@ -7,3 +7,5 @@
 __pycache__/
 config/secrets.py
 config/saved.json
+tools/venv/
+tools/tree_map_check.jpg
