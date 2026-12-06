@@ -118,7 +118,10 @@ class Control:
 
     def power_off(self):
         """Shut the Pi down cleanly. Home Assistant shows "Safe to switch off" once
-        Ellie D has been stopped as part of the shutdown."""
+        the shutdown has stopped Ellie D and the Pi has left the network, which is
+        late in the shutdown but a few seconds before it has completely finished
+        (measured 2026-12-06: 5.3s after the button press). Fine for a person
+        walking to the plug; an automation should wait about 15s more."""
         print("Shutting down for power off")
         self.shutting_down = True
 

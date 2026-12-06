@@ -93,8 +93,9 @@ How it fits together:
   Assistant discovers a light (on/off, brightness, effect = "Cycle" or a pixlet's `FX_NAME`), a
   "Seconds per effect" number, Show and Power sensors, and a "Prepare for power off" button.
   Power reads Running, Shutting down, Safe to switch off, or Offline. "Safe" uses an MQTT last
-  will that is swapped in just before `systemctl poweroff`, so it is sent when the shutdown
-  stops Ellie D. The MQTT login lives in `config/secrets.py` (git-ignored; see
+  will that is swapped in just before `systemctl poweroff`. It is sent when the shutdown
+  stops Ellie D, which is ordered to happen just before the network goes down. That is late in
+  the shutdown but **not the very end**: automations that cut power should wait about 15s more. The MQTT login lives in `config/secrets.py` (git-ignored; see
   `config/secrets_example.py`). Needs `python3-paho-mqtt` on the Pi.
 - `mellied*.py` are unfinished audio experiments (Pi only, need numpy, aubio, pyaudio).
 
