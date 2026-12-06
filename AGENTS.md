@@ -30,10 +30,13 @@ class MyEffect:
         self.led_array = led_array
 
     def render(self, inputs):       # called once per frame; write colours into led_array
-        t = inputs["time"]          # seconds since start
+        t = inputs["time"]          # seconds since this pixlet started
 ```
 
-`inputs` always has `time`, `time_delta` and `frames`. Audio pixlets also get `is_beat` and
+`inputs` always has `time`, `time_delta` and `frames`. `time` and `frames` count from when the
+current pixlet started, so `time` stays small enough for the Pico's 32-bit floats. The clock
+underneath counts whole microseconds. Running one pixlet forever with `--fx` lets `time` grow,
+and on the Pico motion gets coarse after about a day. Audio pixlets also get `is_beat` and
 `is_onset`. Pixlets must not know about hardware, strip length (use `len(self.led_array)`)
 or each other.
 
@@ -50,7 +53,7 @@ Gotchas:
 - Run `python3 check_pixlets.py` and `micropython check_pixlets.py` after changing a pixlet.
   It runs every pixlet for 30 simulated seconds on a plain list and reports crashes and
   out-of-range colours. (The Mac's MicroPython has full-precision floats; the Pico's are
-  32-bit, so very large `time` values lose precision there.)
+  32-bit, so keep maths on large numbers out of pixlets.)
 
 ## Style
 
@@ -73,7 +76,8 @@ micropython check_pixlets.py         # ... and under MicroPython (brew install m
 How it fits together:
 - `ellied.py`: `run(config, …)` is the main loop, with a fixed frame rate (`config.FPS`). It
   prints each effect's average fps when the effect ends.
-- `clock.py`: the only code that differs between CPython and MicroPython time.
+- `clock.py`: the only code that differs between CPython and MicroPython time. It counts
+  whole microseconds (`now_us()`, `sleep_us()`).
 - `pixlet_manager.py`: finds pixlets with `os.listdir` and imports each one when it comes up.
 - `config/<device>.py`: plain Python settings per device. `tree.py` is the Pi, `pico.py` is the
   Pico. `STRIP` names the driver, alongside `LED_COUNT`, `FPS`, `BRIGHTNESS` and pins.
@@ -91,7 +95,7 @@ How it fits together:
 - 150 × WS281x (GRB) on GPIO 18, brightness 64.
 - The strip is **snaked** around the tree, not a neat spiral, so LED index does not map
   simply to height or angle.
-- A Raspberry Pi Pico (MicroPython) drives a separate, standalone APA102 strip. It **shares
+- An original Raspberry Pi Pico (RP2040, MicroPython) drives a separate, standalone APA102 strip. It **shares
   the same loop and pixlets** as the tree, so both platforms and strip types are deployed and
   maintained from one codebase. The prototype was unstable, probably wiring, power or signal
   levels (see `pico/README.md`). The original is preserved in commit `3d1073a`.

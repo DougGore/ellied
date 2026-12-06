@@ -36,51 +36,51 @@ def run(config, fx_name=None, fx_time=60):
     fx = fx_class(led_array)
     print(fx.FX_NAME)
 
+    # time and frames count from when the current pixlet started
     inputs = {
         "time": 0,
         "time_delta": 0,
         "frames": 0
     }
 
-    frame_time = 1 / config.FPS
-    start_time = clock.now()
-    last_time = start_time
-    next_frame = start_time
-    fx_start = start_time
-    fx_frames = 0
+    # The clock counts whole microseconds (see clock.py)
+    frame_us = 1000000 // config.FPS
+    fx_start = clock.now_us()
+    last_tick = fx_start
+    next_frame = fx_start
 
     try:
         while True:
-            tick = clock.now()
-            inputs["time"] = tick - start_time
-            inputs["time_delta"] = tick - last_time
-            last_time = tick
+            tick = clock.now_us()
+            inputs["time"] = (tick - fx_start) / 1000000
+            inputs["time_delta"] = (tick - last_tick) / 1000000
+            last_tick = tick
 
             fx.render(inputs)
             led_strip.display(led_array)
-
             inputs["frames"] += 1
-            fx_frames += 1
 
-            if not fx_name and tick - fx_start >= fx_time:
-                print("  {:.1f} fps".format(fx_frames / (tick - fx_start)))
-                fx_frames = 0
-                fx_start = tick
+            if not fx_name and inputs["time"] >= fx_time:
+                print("  {:.1f} fps".format(inputs["frames"] / inputs["time"]))
 
                 fx = pixlet_manager.next_pixlet()(led_array)
                 print(fx.FX_NAME)
 
+                inputs["frames"] = 0
+                fx_start = tick
+
             # Wait for the next frame. If we're running late, start
             # again from now rather than rushing to catch up.
-            next_frame += frame_time
-            wait = next_frame - clock.now()
+            next_frame += frame_us
+            wait = next_frame - clock.now_us()
             if wait > 0:
-                clock.sleep(wait)
+                clock.sleep_us(wait)
             else:
-                next_frame = clock.now()
+                next_frame = clock.now_us()
 
     except KeyboardInterrupt:
-        print("  {:.1f} fps".format(fx_frames / (clock.now() - fx_start)))
+        if inputs["time"] > 0:
+            print("  {:.1f} fps".format(inputs["frames"] / inputs["time"]))
 
         for i in range(len(led_array)):
             led_array[i] = [0, 0, 0]

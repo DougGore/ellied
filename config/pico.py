@@ -1,4 +1,5 @@
-# The standalone strip: Raspberry Pi Pico driving an APA102 strip over SPI.
+# The standalone strip: an original Raspberry Pi Pico (RP2040, 264KB RAM,
+# 32-bit floats) driving an APA102 strip over SPI.
 
 STRIP = "apa102"
 LED_COUNT = 90
