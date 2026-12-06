@@ -14,6 +14,9 @@ BRIGHTNESS = 128
 # dim colours darker, and effects were tuned by eye without it. Left off.
 GAMMA = 1.0
 
+# Where each LED is on the tree (config/tree_map.py, made by tools/map_tree.py)
+MAP = "tree_map"
+
 # Home Assistant control over MQTT (see control.py). The login goes in
 # config/secrets.py, which isn't in git: copy config/secrets_example.py.
 MQTT_HOST = "homeassistant.local"

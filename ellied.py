@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import clock
+import layout
 from pixlet_manager import PixletManager
 
 def load_strip(config):
@@ -61,7 +62,8 @@ def run(config, fx_name=None, fx_time=60):
     inputs = {
         "time": 0,
         "time_delta": 0,
-        "frames": 0
+        "frames": 0,
+        "positions": layout.load_positions(config)   # (x, y) per LED, see layout.py
     }
 
     # The clock counts whole microseconds (see clock.py)

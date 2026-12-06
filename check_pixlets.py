@@ -7,6 +7,7 @@
 
 import sys
 from pixlet_manager import PixletManager
+from layout import straight_line
 
 LED_COUNT = 150
 FPS = 100
@@ -20,7 +21,8 @@ def check(pixlet_manager, name):
 
     led_array = [[0, 0, 0] for _ in range(LED_COUNT)]
     fx = fx_class(led_array)
-    inputs = {"time": 0, "time_delta": 1 / FPS, "frames": 0, "is_beat": False, "is_onset": False}
+    inputs = {"time": 0, "time_delta": 1 / FPS, "frames": 0, "is_beat": False, "is_onset": False,
+              "positions": straight_line(LED_COUNT)}
     problems = []
 
     for frame in range(FPS * SECONDS):

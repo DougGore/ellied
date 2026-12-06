@@ -33,12 +33,18 @@ class MyEffect:
         t = inputs["time"]          # seconds since this pixlet started
 ```
 
-`inputs` always has `time`, `time_delta` and `frames`. `time` and `frames` count from when the
+`inputs` always has `time`, `time_delta`, `frames` and `positions`. `time` and `frames` count from when the
 current pixlet started, so `time` stays small enough for the Pico's 32-bit floats. The clock
 underneath counts whole microseconds. Running one pixlet forever with `--fx` lets `time` grow,
 and on the Pico motion gets coarse after about a day. Audio pixlets also get `is_beat` and
-`is_onset`. Pixlets must not know about hardware, strip length (use `len(self.led_array)`)
-or each other.
+`is_onset`.
+
+`positions` is where each LED is: one `(x, y)` per LED, from 0 to 1, with `(0, 0)` at the bottom
+left and the same scale on both axes (see `layout.py`). On the tree it comes from the camera map in
+`config/tree_map.py`. Devices without a map get a straight line up the middle, so spatial pixlets
+run everywhere. Read it; don't change it.
+
+Pixlets must not know about hardware, strip length (use `len(self.led_array)`) or each other.
 
 Gotchas:
 - Animate with `time` / `time_delta`, never per frame. The frame rate is set per device in
