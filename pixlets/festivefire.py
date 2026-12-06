@@ -1,10 +1,8 @@
-from random import randint
+from math import sin
+from random import random
 
-# The classic 1D fire: every LED has a heat. Heat cools, drifts up the strip,
-# and new sparks flare at the bottom. Heat is then shown as fire colours.
-STEPS_PER_SECOND = 40   # how often the fire moves on, whatever the frame rate
-COOLING = 100           # higher for shorter flames
-SPARKING = 120          # higher for a more roaring fire (chance in 255 of a new spark)
+# Every LED is its own flickering flame, so the whole tree glows like candles.
+STEPS_PER_SECOND = 40   # how often the flames flicker, whatever the frame rate
 
 def heat_colour(heat):
     """0-255 heat as fire: black, then deep red, orange and a warm yellow."""
@@ -17,33 +15,24 @@ def heat_colour(heat):
 
 class FestiveFire:
     FX_NAME = "Festive Fire"
-    FX_DESC = "A cosy log fire with flames licking up from the bottom of the tree"
+    FX_DESC = "The whole tree flickering like candle flames"
 
     def __init__(self, led_array):
         self.led_array = led_array
-        self.heat = [0] * len(led_array)
+        n = len(led_array)
+
+        # Each flame eases towards a target brightness that keeps changing
+        self.flame = [random() for _ in range(n)]
+        self.target = [random() for _ in range(n)]
         self.step_timer = 0
 
-        # Start with the fire already going
-        for _ in range(STEPS_PER_SECOND * 2):
-            self.step()
-
     def step(self):
-        heat = self.heat
-        n = len(heat)
+        for i in range(len(self.flame)):
+            if random() < 0.15:
+                # New flicker; now and then a gust makes the flame dip low
+                self.target[i] = random() * 0.25 if random() < 0.05 else 0.5 + random() * 0.5
 
-        # Everything cools a little
-        for i in range(n):
-            heat[i] = max(0, heat[i] - randint(0, COOLING * 10 // n + 2))
-
-        # Heat drifts up and spreads out
-        for i in range(n - 1, 1, -1):
-            heat[i] = (heat[i - 1] + heat[i - 2] * 2) // 3
-
-        # New sparks near the bottom
-        if randint(0, 255) < SPARKING:
-            i = randint(0, 7)
-            heat[i] = min(255, heat[i] + randint(160, 255))
+            self.flame[i] += (self.target[i] - self.flame[i]) * 0.3
 
     def render(self, inputs):
         self.step_timer += inputs["time_delta"]
@@ -51,5 +40,9 @@ class FestiveFire:
             self.step_timer -= 1 / STEPS_PER_SECOND
             self.step()
 
+        t = inputs["time"]
         for i in range(len(self.led_array)):
-            self.led_array[i] = heat_colour(self.heat[i])
+            # A gentle draught rolling along the tree
+            draught = 0.8 + 0.2 * sin(i * 0.15 - t * 1.3)
+            heat = 60 + self.flame[i] * draught * 150
+            self.led_array[i] = heat_colour(int(heat))

@@ -6,7 +6,11 @@ from random import randint, random, choice
 ROCKET_SPEED = 53.5      # LEDs per second
 FADES_PER_SECOND = 48.6  # average fade steps per LED per second
 
-GRAVITY = 30             # pulls burst particles back down, in LEDs per second per second
+# The burst: sparks shoot down from the top, slow down like real fireworks,
+# then drift down and crackle as they fade
+DRAG = 2.5               # how quickly sparks lose their speed
+GRAVITY = 8              # then pull them gently down, in LEDs per second per second
+FLASH_TIME = 0.12        # seconds of white flash where the rocket bursts
 
 # Each burst picks one of these
 burst_palettes = [
@@ -29,7 +33,6 @@ class Rocket:
         self.meteorTrailDecay = 64
         self.meteorRandomDecay = True
         self.i = 0
-        self.burst_height = self.pick_burst_height()
         self.explosion_active = False
         self.explosion_time = 0
         self.explosion_particles = []
@@ -47,11 +50,6 @@ class Rocket:
 
         self.led_array[ledNo] = [r, g, b]
 
-    def pick_burst_height(self):
-        """Somewhere in the top half of the strip."""
-        Fs = len(self.led_array)
-        return randint(Fs // 2, Fs - 1)
-
     def render(self, inputs):
         """Draw rocket climbing, then bursting into fireworks."""
 
@@ -68,19 +66,31 @@ class Rocket:
         if self.explosion_active:
             self.explosion_time += dt
 
+            # Brief white flash where the rocket burst
+            if self.explosion_time < FLASH_TIME:
+                for j in range(Fs - 4, Fs):
+                    self.led_array[j] = [255, 255, 255]
+
             # Update and draw explosion particles
             for particle in self.explosion_particles:
-                particle['velocity'] -= GRAVITY * dt
+                particle['velocity'] -= particle['velocity'] * DRAG * dt + GRAVITY * dt
                 particle['position'] += particle['velocity'] * dt
                 particle['life'] -= dt
 
                 pos = int(particle['position'])
                 if particle['life'] > 0 and 0 <= pos < Fs:
                     brightness = min(1, particle['life'])
+
+                    # Crackle as they burn out
+                    if particle['life'] < 0.5 and random() < 0.3:
+                        brightness *= 0.3
+
+                    # Blend with what's there, so overlapping sparks don't fight
+                    r, g, b = self.led_array[pos]
                     self.led_array[pos] = [
-                        int(particle['color'][0] * brightness),
-                        int(particle['color'][1] * brightness),
-                        int(particle['color'][2] * brightness)
+                        max(int(r), int(particle['color'][0] * brightness)),
+                        max(int(g), int(particle['color'][1] * brightness)),
+                        max(int(b), int(particle['color'][2] * brightness))
                     ]
 
             # Remove burnt out particles
@@ -98,21 +108,18 @@ class Rocket:
 
             self.i += ROCKET_SPEED * dt
 
-            # Check if rocket reached its burst height - trigger explosion
-            if self.i >= self.burst_height:
+            # Check if rocket reached the top - trigger explosion
+            if self.i >= Fs:
                 self.explosion_active = True
                 self.explosion_time = 0
-                explosion_center = self.i
                 self.i = 0
-                self.burst_height = self.pick_burst_height()
 
-                # Sparks fly both up and down, then fall
+                # Sparks shoot down from the top, in this burst's colours
                 palette = choice(burst_palettes)
-                for _ in range(80):
-                    direction = 1 if random() < 0.5 else -1
+                for _ in range(60):
                     self.explosion_particles.append({
-                        'position': float(explosion_center),
-                        'velocity': direction * (random() * 50 + 10),
-                        'life': random() * 0.8 + 0.8,
+                        'position': float(Fs - 1),
+                        'velocity': -(random() * 130 + 20),
+                        'life': random() * 1.0 + 1.0,
                         'color': choice(palette)
                     })
