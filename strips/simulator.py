@@ -21,6 +21,9 @@ class LedStrip:
         self.strip = Adafruit_NeoPixel([1, config.LED_COUNT], 18, 800000, 10, False, 255, led_size=7)
         self.strip.begin()
 
+    def set_brightness(self, fraction):
+        pass
+
     def display(self, led_array):
         if self.strip is None:
             return

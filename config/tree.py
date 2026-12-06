@@ -10,6 +10,14 @@ BRIGHTNESS = 64     # 0 for darkest, 255 for brightest
 # strips/gamma_table). 1.0 is off. On trial, not yet decided.
 GAMMA = 1.0
 
+# Home Assistant control over MQTT (see control.py). The login goes in
+# config/secrets.py, which isn't in git: copy config/secrets_example.py.
+MQTT_HOST = "homeassistant.local"
+MQTT_PORT = 1883
+DEVICE_ID = "tree"                  # used in MQTT topics and Home Assistant ids
+DEVICE_NAME = "Christmas Tree"      # what Home Assistant calls it
+POWER_OFF_COMMAND = "systemctl poweroff"
+
 # Frames per second. The strip tops out at about 160 fps; 100 keeps
 # motion as smooth as it was before the frame rate was fixed (about
 # 107 fps for the busier effects) and leaves the Pi some spare time.

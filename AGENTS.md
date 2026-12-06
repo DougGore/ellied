@@ -87,6 +87,15 @@ How it fits together:
   configured driver can't load (e.g. on the Mac), `ellied.py` falls back to the simulator.
 - `pico/main.py` runs `ellied.run(config.pico)` at power-up. `pico/README.md` covers wiring
   and deploying.
+- `control.py`: Home Assistant control over MQTT, for devices whose config has `MQTT_HOST`
+  (the tree). It runs in a background thread and only sets values (`on`, `brightness`,
+  `fx_name`, `fx_time`, `power_off_requested`) that the main loop reads each frame. Home
+  Assistant discovers a light (on/off, brightness, effect = "Cycle" or a pixlet's `FX_NAME`), a
+  "Seconds per effect" number, Show and Power sensors, and a "Prepare for power off" button.
+  Power reads Running, Shutting down, Safe to switch off, or Offline. "Safe" uses an MQTT last
+  will that is swapped in just before `systemctl poweroff`, so it is sent when the shutdown
+  stops Ellie D. The MQTT login lives in `config/secrets.py` (git-ignored; see
+  `config/secrets_example.py`). Needs `python3-paho-mqtt` on the Pi.
 - `mellied*.py` are unfinished audio experiments (Pi only, need numpy, aubio, pyaudio).
 
 ## Hardware
@@ -116,5 +125,5 @@ How it fits together:
 
 These are the owner's plans. Don't start any of them unasked:
 spatial pixlets mapped to the real tree shape, a better tree-shaped simulator, the Pico
-target, Home Assistant control, and audio-driven shows (generic and song-specific) played from
+target, and audio-driven shows (generic and song-specific) played from
 the Pi, possibly to a Bluetooth speaker.
