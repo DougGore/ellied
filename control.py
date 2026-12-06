@@ -18,14 +18,18 @@ import paho.mqtt.client as mqtt
 
 CYCLE = "Cycle"
 
+# Settings from Home Assistant that should survive a power cycle (git ignores it)
+SETTINGS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config", "saved.json")
+
 class Control:
     def __init__(self, config, secrets, effects, fx_name, fx_time):
         """effects maps each pixlet's FX_NAME to its module name."""
         # What Home Assistant has asked for
         self.on = True
-        self.brightness = 255           # Home Assistant's 0-255
+        self.brightness = config.BRIGHTNESS   # 0-255, like Home Assistant
         self.fx_name = fx_name          # pixlet module name, or None to cycle
         self.fx_time = fx_time          # seconds per effect when cycling
+        self.load_settings()
         self.effect_changed = False     # set when Home Assistant picks an effect
         self.power_off_requested = False
 
@@ -83,6 +87,7 @@ class Control:
                 self.on = command["state"] == "ON"
             if "brightness" in command:
                 self.brightness = command["brightness"]
+                self.save_settings()
             if command.get("effect") == CYCLE:
                 self.fx_name = None
                 self.effect_changed = True
@@ -93,10 +98,30 @@ class Control:
 
         elif subtopic == "fx_time/set":
             self.fx_time = int(float(payload))
+            self.save_settings()
             self.publish_state()
 
         elif subtopic == "power_off":
             self.power_off_requested = True
+
+    def load_settings(self):
+        """Brightness and seconds per effect as last set in Home Assistant, so a
+        power cycle brings them back. On/off and the effect aren't saved: the
+        tree always starts on and cycling."""
+        try:
+            with open(SETTINGS_FILE) as f:
+                saved = json.load(f)
+            self.brightness = saved["brightness"]
+            self.fx_time = saved["fx_time"]
+        except (OSError, ValueError, KeyError):
+            pass    # nothing saved yet (or a damaged file): use the defaults
+
+    def save_settings(self):
+        # Write a new file and swap it in, so losing power mid-write can't
+        # leave a half-written one
+        with open(SETTINGS_FILE + ".new", "w") as f:
+            json.dump({"brightness": self.brightness, "fx_time": self.fx_time}, f)
+        os.replace(SETTINGS_FILE + ".new", SETTINGS_FILE)
 
     def publish_state(self):
         effect = CYCLE

@@ -1,7 +1,7 @@
 # Strip drivers. Each module has a LedStrip(config) class with a
 # display(led_array) method; config.STRIP picks which one to use.
 # Drivers for devices with Home Assistant control also have
-# set_brightness(fraction), 0 to 1 of the config's BRIGHTNESS.
+# set_brightness(fraction), from 0 (off) to 1 (full).
 
 def clamp(value):
     """A whole number from 0 to 255, whatever a pixlet gave us."""

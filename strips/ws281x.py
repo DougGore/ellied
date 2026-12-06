@@ -15,12 +15,11 @@ class LedStrip:
                                        LED_INVERT, config.BRIGHTNESS, LED_CHANNEL, WS2811_STRIP_GRB)
         self.strip.begin()
         self.gamma = gamma_table(config.GAMMA)
-        self.max_brightness = config.BRIGHTNESS
         self.brightness = config.BRIGHTNESS
 
     def set_brightness(self, fraction):
-        """Dim the whole strip, as a fraction of the config's BRIGHTNESS."""
-        brightness = int(self.max_brightness * fraction)
+        """Set the whole strip's brightness, from 0 (off) to 1 (full)."""
+        brightness = int(255 * fraction)
         if brightness != self.brightness:
             self.brightness = brightness
             self.strip.setBrightness(brightness)

@@ -92,6 +92,8 @@ How it fits together:
   `fx_name`, `fx_time`, `power_off_requested`) that the main loop reads each frame. Home
   Assistant discovers a light (on/off, brightness, effect = "Cycle" or a pixlet's `FX_NAME`), a
   "Seconds per effect" number, Show and Power sensors, and a "Prepare for power off" button.
+  Brightness (the full 0–255 range) and seconds per effect are saved to `config/saved.json`
+  (git-ignored) and restored at start-up.
   Power reads Running, Shutting down, Safe to switch off, or Offline. "Safe" uses an MQTT last
   will that is swapped in just before `systemctl poweroff`. It is sent when the shutdown
   stops Ellie D, which is ordered to happen just before the network goes down. That is late in
@@ -104,7 +106,7 @@ How it fits together:
 - Raspberry Pi 3, running `ellied.service` under systemd (alias `xmaslights`). The committed
   file is a template with no paths or usernames: install it with `./install_service.sh`
   from the checkout on the Pi. Deploy with `git pull` and `sudo systemctl restart ellied`.
-- 150 × WS281x (GRB) on GPIO 18, brightness 64.
+- 150 × WS281x (GRB) on GPIO 18. Starts at brightness 128 (full is eye-watering up close).
 - The strip is **snaked** around the tree, not a neat spiral, so LED index does not map
   simply to height or angle.
 - An original Raspberry Pi Pico (RP2040, MicroPython) drives a separate, standalone APA102 strip. It **shares
