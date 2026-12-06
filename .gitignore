@@ -9,3 +9,4 @@ config/secrets.py
 config/saved.json
 tools/venv/
 tools/tree_map_check.jpg
+tools/tree_map_area.jpg

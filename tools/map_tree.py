@@ -23,10 +23,12 @@ import cv2
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP_FILE = os.path.join(REPO, "config", "tree_map.py")
 CHECK_PHOTO = os.path.join(REPO, "tools", "tree_map_check.jpg")
+TREE_PHOTO = os.path.join(REPO, "tools", "tree_map_area.jpg")      # where it searched
 
 LED_COUNT = 150
 SETTLE = 0.5        # seconds for the camera to catch up after an LED changes
 MIN_BRIGHTER = 40   # how much brighter than the dark photo a spot must be to count
+TREE_MARGIN = 60    # pixels around the lit tree to search, for LEDs hidden in the branches
 
 
 class Tree:
@@ -63,10 +65,21 @@ def photo(camera):
             return frame
 
 
-def find_led(frame, dark):
+def find_tree(lit, dark):
+    """Where the tree is in the picture: everywhere that got brighter with
+    all the LEDs on, plus a margin. Searching only there means other lights
+    in the room (a TV backlight, a lamp) can't be mistaken for an LED."""
+    brighter = cv2.subtract(cv2.cvtColor(lit, cv2.COLOR_BGR2GRAY), dark)
+    _, tree = cv2.threshold(cv2.GaussianBlur(brighter, (15, 15), 0), 20, 255, cv2.THRESH_BINARY)
+    grow = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * TREE_MARGIN, 2 * TREE_MARGIN))
+    return cv2.dilate(tree, grow)
+
+
+def find_led(frame, dark, tree):
     """Where the lit LED is, in pixels, or None if it can't be seen."""
     brighter = cv2.subtract(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), dark)
     brighter = cv2.GaussianBlur(brighter, (15, 15), 0)   # one bright spot, not stray pixels
+    brighter = cv2.bitwise_and(brighter, tree)           # and only on the tree
     _, brightest, _, where = cv2.minMaxLoc(brighter)
     if brightest < MIN_BRIGHTER:
         return None
@@ -169,11 +182,13 @@ def map_tree(number, host, folder):
         dark = cv2.cvtColor(photo(camera), cv2.COLOR_BGR2GRAY)
         tree.show("all")
         reference = photo(camera)
+        tree_area = find_tree(reference, dark)
+        cv2.imwrite(TREE_PHOTO, cv2.bitwise_and(reference, reference, mask=tree_area))
 
         pixels = []
         for i in range(LED_COUNT):
             tree.show(str(i))
-            pixels.append(find_led(photo(camera), dark))
+            pixels.append(find_led(photo(camera), dark, tree_area))
             print("LED {:3}: {}".format(i, pixels[-1] or "not seen"))
     finally:
         tree.close()

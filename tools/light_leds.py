@@ -14,7 +14,7 @@ from config import tree
 from strips.ws281x import LedStrip
 
 WHITE = [255, 255, 255]
-DIM = [40, 40, 40]
+DIM = [60, 60, 60]
 OFF = [0, 0, 0]
 
 strip = LedStrip(tree)
