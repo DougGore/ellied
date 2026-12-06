@@ -1,10 +1,20 @@
-from random import randint, random
+from random import randint, random, choice
 
 # Rocket used to move and fade once per frame. These match how it looked on
 # the tree at the 107 fps measured on the Pi 3: 0.5 LEDs per frame, and each LED
 # had a 5 in 11 chance of fading each frame.
 ROCKET_SPEED = 53.5      # LEDs per second
 FADES_PER_SECOND = 48.6  # average fade steps per LED per second
+
+GRAVITY = 30             # pulls burst particles back down, in LEDs per second per second
+
+# Each burst picks one of these
+burst_palettes = [
+    [[255, 100, 0], [255, 255, 0], [255, 0, 0], [255, 150, 0], [255, 255, 255]],   # Gold and orange
+    [[255, 0, 0], [0, 255, 0], [255, 255, 255]],                                     # Christmas
+    [[0, 80, 255], [0, 200, 255], [255, 255, 255]],                                  # Ice blue
+    [[255, 0, 0], [255, 255, 0], [0, 255, 0], [0, 0, 255], [255, 0, 255]],           # Rainbow
+]
 
 class Rocket:
     FX_NAME = "Rocket"
@@ -19,6 +29,7 @@ class Rocket:
         self.meteorTrailDecay = 64
         self.meteorRandomDecay = True
         self.i = 0
+        self.burst_height = self.pick_burst_height()
         self.explosion_active = False
         self.explosion_time = 0
         self.explosion_particles = []
@@ -36,8 +47,13 @@ class Rocket:
 
         self.led_array[ledNo] = [r, g, b]
 
+    def pick_burst_height(self):
+        """Somewhere in the top half of the strip."""
+        Fs = len(self.led_array)
+        return randint(Fs // 2, Fs - 1)
+
     def render(self, inputs):
-        """Draw rocket with explosion at the top."""
+        """Draw rocket climbing, then bursting into fireworks."""
 
         Fs = len(self.led_array)
         dt = inputs["time_delta"]
@@ -50,40 +66,30 @@ class Rocket:
         
         # Handle explosion
         if self.explosion_active:
-            self.explosion_time += inputs.get("time_delta", 0.016)
-            
+            self.explosion_time += dt
+
             # Update and draw explosion particles
-            particles_to_remove = []
-            for idx, particle in enumerate(self.explosion_particles):
-                # Update position
-                particle['position'] += particle['velocity'] * inputs.get("time_delta", 0.016)
-                particle['life'] -= inputs.get("time_delta", 0.016) * 0.8  # Slower fade
-                
-                if particle['life'] <= 0:
-                    particles_to_remove.append(idx)
-                    continue
-                
+            for particle in self.explosion_particles:
+                particle['velocity'] -= GRAVITY * dt
+                particle['position'] += particle['velocity'] * dt
+                particle['life'] -= dt
+
                 pos = int(particle['position'])
-                # Clamp to LED strip bounds
-                if 0 <= pos < Fs:
-                    brightness = particle['life']
-                    
+                if particle['life'] > 0 and 0 <= pos < Fs:
+                    brightness = min(1, particle['life'])
                     self.led_array[pos] = [
                         int(particle['color'][0] * brightness),
                         int(particle['color'][1] * brightness),
                         int(particle['color'][2] * brightness)
                     ]
-            
-            # Remove dead particles
-            for idx in reversed(particles_to_remove):
-                self.explosion_particles.pop(idx)
-            
-            # End explosion after 3 seconds
-            if self.explosion_time > 3.0:
+
+            # Remove burnt out particles
+            self.explosion_particles = [p for p in self.explosion_particles if p['life'] > 0]
+
+            # Launch the next rocket shortly after the last spark dies
+            if not self.explosion_particles and self.explosion_time > 0.3:
                 self.explosion_active = False
-                self.explosion_time = 0
-                self.explosion_particles = []
-        
+
         else:
             # draw meteor
             for j in range(self.meteorSize):
@@ -92,37 +98,21 @@ class Rocket:
 
             self.i += ROCKET_SPEED * dt
 
-            # Check if rocket reached the top - trigger explosion
-            if self.i >= Fs:
+            # Check if rocket reached its burst height - trigger explosion
+            if self.i >= self.burst_height:
                 self.explosion_active = True
                 self.explosion_time = 0
+                explosion_center = self.i
                 self.i = 0
-                
-                # Create explosion particles at the top
-                explosion_center = Fs - 1
-                for _ in range(100):
-                    # Spread downward from the top
-                    direction = -1 * random()  # Only downward (0 to -1)
-                    speed = random() * 80 + 40  # Fast spread downward
-                    
-                    color_choice = randint(0, 4)
-                    if color_choice == 0:
-                        color = [255, 100, 0]  # Orange
-                    elif color_choice == 1:
-                        color = [255, 255, 0]  # Yellow
-                    elif color_choice == 2:
-                        color = [255, 0, 0]    # Red
-                    elif color_choice == 3:
-                        color = [255, 150, 0]  # Gold
-                    else:
-                        color = [255, 255, 255]  # White sparkle
-                    
+                self.burst_height = self.pick_burst_height()
+
+                # Sparks fly both up and down, then fall
+                palette = choice(burst_palettes)
+                for _ in range(80):
+                    direction = 1 if random() < 0.5 else -1
                     self.explosion_particles.append({
                         'position': float(explosion_center),
-                        'velocity': direction * speed,
-                        'life': 1.0,
-                        'color': color
+                        'velocity': direction * (random() * 50 + 10),
+                        'life': random() * 0.8 + 0.8,
+                        'color': choice(palette)
                     })
-            
-        # Don't update particles here - handled in explosion block above
-

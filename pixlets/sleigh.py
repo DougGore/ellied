@@ -47,11 +47,12 @@ class SantasSleigh:
                 if r == 0 and offset == 1:
                     self.led_array[led_idx] = [255, 0, 0]  # Bright red nose
                 else:
-                    # Brown/golden color for reindeer - brighter toward front
-                    brightness = 255 - (r * 20)  # Fade back
+                    # Gold for reindeer (brown just looks like dim orange on LEDs),
+                    # brighter toward the front
+                    brightness = 255 - (r * 15)  # Fade back
                     self.led_array[led_idx] = [
-                        int(brightness * 0.6),   # Red component
-                        int(brightness * 0.4),   # Green component (brownish)
+                        brightness,              # Red component
+                        int(brightness * 0.6),   # Green component (gold)
                         int(brightness * 0.1)    # Minimal blue
                     ]
         
@@ -73,14 +74,15 @@ class SantasSleigh:
             dust_pos = (sleigh_position - santa_sleigh_length - i) % self.num_leds
             led_idx = int(dust_pos)
             
-            # Fading sparkle - white with decreasing brightness
-            sparkle = sin(t * 5 + i) * 0.5 + 0.5  # Twinkling
-            brightness = int(200 * sparkle * (1 - i / 20))  # Fade with distance
+            # Fading sparkle - warm white with decreasing brightness. Each speck
+            # twinkles at its own speed so the trail glitters rather than pulses
+            sparkle = max(0, sin(t * (7 + i * 1.3) + i * 2.4))  # Twinkling
+            brightness = int(255 * sparkle * (1 - i / 20))  # Fade with distance
             
             # Blend with existing color (magic dust sparkles)
             r, g, b = self.led_array[led_idx]
             self.led_array[led_idx] = [
                 min(255, int(r) + brightness),
-                min(255, int(g) + brightness),
-                min(255, int(b) + brightness)
+                min(255, int(g) + int(brightness * 0.85)),
+                min(255, int(b) + int(brightness * 0.6))
             ]

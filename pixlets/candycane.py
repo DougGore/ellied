@@ -1,38 +1,28 @@
-from math import sin
+from math import sin, pi
+
+candy_colours = [
+    [255,   0,   0],    # Red
+    [255, 190, 150],    # Warm white (full white looks blue-ish on these LEDs)
+]
+
+STRIPE_WIDTH = 8        # LEDs per stripe
+SPEED = 5               # LEDs per second
 
 class CandyCane:
     FX_NAME = "Candy Cane Spiral"
-    FX_DESC = "Rotating red and white spiral candy cane around the tree"
+    FX_DESC = "Red and white candy cane stripes winding around the tree"
 
     def __init__(self, led_array):
         self.led_array = led_array
-        self.num_leds = len(led_array)
 
     def render(self, inputs):
-        """
-        Creates a candy cane effect with red and white bands rotating up the spiral.
-        The bands rotate as they progress up the tree, creating a mesmerizing spiral.
-        """
-        t = inputs["time"]
-        
-        # Rotation speed
-        rotation_speed = 0.5
-        
-        # Stripe width - narrower for more stripes
-        stripe_width = 8
-        
-        for i in range(self.num_leds):
-            # Create the rotating spiral effect
-            # The offset rotates based on time, creating the spiral motion
-            rotation_offset = (t * rotation_speed * 10) % (stripe_width * 2)
-            
-            # Position along the spiral
-            spiral_position = (i + rotation_offset) % (stripe_width * 2)
-            
-            # Alternate red and white
-            if spiral_position < stripe_width:
-                # Red band
-                self.led_array[i] = [255, 0, 0]
-            else:
-                # White band
-                self.led_array[i] = [255, 255, 255]
+        offset = inputs["time"] * SPEED
+        red, white = candy_colours
+
+        for i in range(len(self.led_array)):
+            # A sine wave pushed past -1..1 and clipped gives solid stripes with
+            # soft edges, which glide smoothly between LEDs as they move
+            wave = sin(pi * (i + offset) / STRIPE_WIDTH) * 3
+            mix = max(-1, min(1, wave)) * 0.5 + 0.5
+
+            self.led_array[i] = [int(red[c] + (white[c] - red[c]) * mix) for c in range(3)]
