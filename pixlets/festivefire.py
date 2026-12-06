@@ -28,7 +28,7 @@ class FestiveFire:
 
     def step(self):
         for i in range(len(self.flame)):
-            if random() < 0.15:
+            if random() < 0.08:
                 # New flicker; now and then a gust makes the flame dip low
                 self.target[i] = random() * 0.25 if random() < 0.05 else 0.5 + random() * 0.5
 
@@ -41,8 +41,14 @@ class FestiveFire:
             self.step()
 
         t = inputs["time"]
-        for i in range(len(self.led_array)):
-            # A gentle draught rolling along the tree
-            draught = 0.8 + 0.2 * sin(i * 0.15 - t * 1.3)
-            heat = 60 + self.flame[i] * draught * 150
+        flame = self.flame
+        n = len(flame)
+        for i in range(n):
+            # Neighbouring flames flicker together
+            f = (flame[i - 1] + flame[i] * 2 + flame[(i + 1) % n]) / 4
+
+            # Brighter and darker patches drifting slowly along the tree
+            patch = 0.5 + 0.5 * sin(i * 0.12 - t * 0.6) * sin(i * 0.05 + t * 0.35 + 1)
+
+            heat = 20 + f * patch * 160
             self.led_array[i] = heat_colour(int(heat))
