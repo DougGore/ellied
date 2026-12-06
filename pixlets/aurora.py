@@ -1,56 +1,42 @@
-from math import sin, cos, pi
+from math import sin
+
+aurora_colours = [
+    [  0, 160, 140],    # Teal, the faint edges of a curtain
+    [ 30, 255,  60],    # Green, the bright middle
+    [170,   0, 150],    # Magenta, the occasional upper fringe
+]
+
+def blend(a, b, amount):
+    """Mix colour a towards colour b; amount 0 is all a, 1 is all b."""
+    return [a[c] + (b[c] - a[c]) * amount for c in range(3)]
 
 class Aurora:
     FX_NAME = "Aurora Borealis"
-    FX_DESC = "Simulates the northern lights with flowing colors"
+    FX_DESC = "Rippling curtains of green and teal on a dark sky, with flashes of magenta"
 
     def __init__(self, led_array):
         self.led_array = led_array
-        self.num_leds = len(led_array)
-        
-        # Initialize with dark colors
-        for index in range(self.num_leds):
-            self.led_array[index] = [0, 0, 0]
 
     def render(self, inputs):
-        """
-        Creates an aurora borealis effect with flowing waves of green and purple.
-        Uses Perlin-like noise simulation with sine waves.
-        """
         t = inputs["time"]
-        
-        # Create multiple wave layers with different frequencies
-        wave1_freq = 0.3
-        wave2_freq = 0.15
-        wave3_freq = 0.08
-        
-        for i in range(self.num_leds):
-            # Normalize position (0 to 1)
-            pos = i / self.num_leds
-            
-            # Create multiple sine waves that combine for a natural flow
-            wave1 = sin(pos * pi * 2 + t * wave1_freq) * 0.5 + 0.5
-            wave2 = sin(pos * pi + t * wave2_freq + 1.5) * 0.5 + 0.5
-            wave3 = cos(pos * pi * 3 + t * wave3_freq + 3) * 0.5 + 0.5
-            
-            # Combine waves
-            combined = (wave1 * 0.4 + wave2 * 0.35 + wave3 * 0.25)
-            
-            # Create aurora colors - primarily greens and magentas
-            # Northern lights typically display green (dominant) and red/magenta
-            green_intensity = int(combined * 200 + 55)
-            
-            # Add some red/magenta component that flows differently
-            red_wave = sin(pos * pi * 2 + t * 0.2 + 2) * 0.5 + 0.5
-            red_intensity = int(red_wave * 100 + 30)
-            
-            # Blue component for some purple hues
-            blue_wave = sin(pos * pi + t * 0.25 + 4) * 0.5 + 0.5
-            blue_intensity = int(blue_wave * 150 + 30)
-            
-            # Ensure values are in valid range
-            self.led_array[i] = [
-                min(255, red_intensity),
-                min(255, green_intensity),
-                min(255, blue_intensity)
-            ]
+        n = len(self.led_array)
+        teal, green, magenta = aurora_colours
+
+        for i in range(n):
+            x = i / n
+
+            # Two waves drifting opposite ways; curtains form where they meet
+            curtain = (sin(x * 20 + t * 0.7) + sin(x * 11 - t * 0.45 + 2)) / 2
+
+            # Only the peaks glow, the rest is dark sky
+            glow = max(0, curtain + 0.15) / 1.15
+
+            # A slow third wave brings magenta in now and again
+            fringe = max(0, sin(x * 2.1 + t * 0.3) - 0.2) / 0.8
+
+            # Fast, faint ripple running along the curtains
+            shimmer = 0.8 + 0.2 * sin(x * 70 - t * 5)
+
+            colour = blend(blend(teal, green, glow), magenta, fringe * 0.7)
+            level = glow * glow * shimmer
+            self.led_array[i] = [int(c * level) for c in colour]

@@ -1,68 +1,73 @@
-from math import sin
+from math import sin, floor
 from random import random, randint
+
+SNOWFLAKES_PER_SECOND = 2.5
+SNOW_DRIFT = 10         # how many LEDs deep the snow can settle at the bottom
 
 class FallingSnow:
     FX_NAME = "Falling Snow"
-    FX_DESC = "Cool blue and white snowflakes cascading down the tree"
+    FX_DESC = "Snowflakes drifting down the tree and settling at the bottom"
 
     def __init__(self, led_array):
         self.led_array = led_array
         self.num_leds = len(led_array)
-        
-        # Initialize snowflakes - store position and brightness
         self.snowflakes = []
-        self.spawn_rate = 4.7  # snowflakes per second (3% per frame at the 157 fps measured on the Pi)
-        
-        for index in range(self.num_leds):
-            self.led_array[index] = [0, 0, 0]
+        self.settled = 0    # how deep the settled snow is, in LEDs
+
+        # Start with snow already falling all the way down the tree
+        for _ in range(int(SNOWFLAKES_PER_SECOND * self.num_leds / 9)):
+            self.add_snowflake(random() * self.num_leds)
+
+    def add_snowflake(self, position):
+        self.snowflakes.append({
+            'position': position,
+            'brightness': randint(150, 255),
+            'speed': random() * 8 + 5,  # LEDs per second
+            'twinkle_phase': random() * 6.28,
+            'twinkle_speed': random() * 2 + 1
+        })
+
+    def add_light(self, index, brightness):
+        """Add cool white light to an LED, on top of what's there."""
+        if 0 <= index < self.num_leds:
+            r, g, b = self.led_array[index]
+            self.led_array[index] = [
+                min(255, r + int(brightness * 0.8)),    # Slight red for white
+                min(255, g + int(brightness * 0.95)),   # More green
+                min(255, b + brightness)                # Full blue for cool tone
+            ]
 
     def render(self, inputs):
-        """
-        Creates a falling snow effect that cascades down from top (high LED indices) to bottom.
-        Snowflakes have a cool blue-white glow with twinkling.
-        """
-        t = inputs["time_delta"]
-        
-        # Spawn new snowflakes randomly
-        if random() < self.spawn_rate * t:
-            brightness = randint(180, 255)
-            self.snowflakes.append({
-                'position': self.num_leds - 1,  # Start at top
-                'brightness': brightness,
-                'speed': random() * 8 + 5,  # LEDs per second
-                'twinkle_phase': random() * 6.28,
-                'twinkle_speed': random() * 2 + 1
-            })
-        
-        # Clear the array
+        dt = inputs["time_delta"]
+
+        if random() < SNOWFLAKES_PER_SECOND * dt:
+            self.add_snowflake(self.num_leds - 1)
+
         for i in range(self.num_leds):
             self.led_array[i] = [0, 0, 0]
-        
-        # Update and render snowflakes
-        snowflakes_to_remove = []
-        for idx, snowflake in enumerate(self.snowflakes):
-            # Update position (falling down) - multiply by time_delta for smooth motion
-            snowflake['position'] -= snowflake['speed'] * t
-            snowflake['twinkle_phase'] += t * snowflake['twinkle_speed']
-            
-            # Remove if fallen off bottom
-            if snowflake['position'] < 0:
-                snowflakes_to_remove.append(idx)
-                continue
-            
-            # Twinkle effect - gentle pulsing
+
+        # Settled snow glows softly at the bottom
+        for i in range(int(self.settled) + 1):
+            depth = min(1, self.settled - i)
+            self.add_light(i, int(60 * depth))
+
+        for snowflake in self.snowflakes:
+            snowflake['position'] -= snowflake['speed'] * dt
+            snowflake['twinkle_phase'] += dt * snowflake['twinkle_speed']
+
+            # Gentle pulsing twinkle
             twinkle = abs(sin(snowflake['twinkle_phase'])) * 0.4 + 0.6
-            brightness = int(snowflake['brightness'] * twinkle)
-            
-            # Cool blue-white color
-            led_index = int(snowflake['position'])
-            if 0 <= led_index < self.num_leds:
-                self.led_array[led_index] = [
-                    int(brightness * 0.8),   # Slight red for white
-                    int(brightness * 0.95),  # More green
-                    brightness                # Full blue for cool tone
-                ]
-        
-        # Remove fallen snowflakes
-        for idx in reversed(snowflakes_to_remove):
-            self.snowflakes.pop(idx)
+            brightness = snowflake['brightness'] * twinkle
+
+            # Share the flake between the two LEDs it sits between, so it glides
+            # smoothly instead of jumping from LED to LED
+            below = floor(snowflake['position'])
+            share = snowflake['position'] - below
+            self.add_light(below, int(brightness * (1 - share)))
+            self.add_light(below + 1, int(brightness * share))
+
+        # Flakes reaching the bottom settle, and the settled snow slowly melts
+        landed = [s for s in self.snowflakes if s['position'] < self.settled]
+        self.snowflakes = [s for s in self.snowflakes if s['position'] >= self.settled]
+        self.settled = min(SNOW_DRIFT, self.settled + len(landed) * 0.2)
+        self.settled = max(0, self.settled - dt * 0.1)

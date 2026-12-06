@@ -1,62 +1,55 @@
-from random import random
-from math import sin
+from random import randint
 
-# The flicker noise used to change once per frame. It now changes at a fixed rate,
-# the 107 fps measured on the Pi 3, whatever the frame rate.
-NOISE_STEPS_PER_SECOND = 107
+# The classic 1D fire: every LED has a heat. Heat cools, drifts up the strip,
+# and new sparks flare at the bottom. Heat is then shown as fire colours.
+STEPS_PER_SECOND = 40   # how often the fire moves on, whatever the frame rate
+COOLING = 100           # higher for shorter flames
+SPARKING = 120          # higher for a more roaring fire (chance in 255 of a new spark)
+
+def heat_colour(heat):
+    """0-255 heat as fire: black, then deep red, orange and a warm yellow."""
+    if heat < 85:
+        return [heat * 3, 0, 0]
+    elif heat < 170:
+        return [255, (heat - 85) * 2, 0]
+    else:
+        return [255, 170 + (heat - 170), (heat - 170) // 2]
 
 class FestiveFire:
     FX_NAME = "Festive Fire"
-    FX_DESC = "Warm flickering fire glow with cozy orange and red tones"
+    FX_DESC = "A cosy log fire with flames licking up from the bottom of the tree"
 
     def __init__(self, led_array):
         self.led_array = led_array
-        self.num_leds = len(led_array)
-        
-        # Random noise for realistic flickering
-        self.noise = [random() for _ in range(self.num_leds)]
-        self.noise_timer = 0
+        self.heat = [0] * len(led_array)
+        self.step_timer = 0
+
+        # Start with the fire already going
+        for _ in range(STEPS_PER_SECOND * 2):
+            self.step()
+
+    def step(self):
+        heat = self.heat
+        n = len(heat)
+
+        # Everything cools a little
+        for i in range(n):
+            heat[i] = max(0, heat[i] - randint(0, COOLING * 10 // n + 2))
+
+        # Heat drifts up and spreads out
+        for i in range(n - 1, 1, -1):
+            heat[i] = (heat[i - 1] + heat[i - 2] * 2) // 3
+
+        # New sparks near the bottom
+        if randint(0, 255) < SPARKING:
+            i = randint(0, 7)
+            heat[i] = min(255, heat[i] + randint(160, 255))
 
     def render(self, inputs):
-        """
-        Creates a cozy fireplace effect with warm flickering orange, red, and yellow tones.
-        The fire effect is stronger toward the bottom (warmer hearth) and dims toward the top.
-        """
-        t = inputs["time"]
-        
-        # Update noise for flickering effect
-        self.noise_timer += inputs["time_delta"]
-        while self.noise_timer >= 1 / NOISE_STEPS_PER_SECOND:
-            self.noise_timer -= 1 / NOISE_STEPS_PER_SECOND
-            for i in range(self.num_leds):
-                self.noise[i] += (random() - 0.5) * 0.15
-                self.noise[i] = max(0, min(1, self.noise[i]))
-        
-        for i in range(self.num_leds):
-            # Position along tree - top has higher index
-            # Fire is stronger at bottom, dims toward top
-            height_factor = (i / self.num_leds) ** 0.8
-            
-            # Create multiple frequency flickering
-            flicker1 = sin(t * 1.2 + i * 0.1) * 0.5 + 0.5
-            flicker2 = sin(t * 3.7 + i * 0.05) * 0.5 + 0.5
-            flicker3 = self.noise[i]
-            
-            # Combine flickering components
-            overall_flicker = (flicker1 * 0.4 + flicker2 * 0.35 + flicker3 * 0.25)
-            
-            # Base intensity decreases toward top of tree
-            base_intensity = 200 * (1 - height_factor)
-            intensity = base_intensity * overall_flicker
-            
-            # Fire colors - orange/red/yellow with variation
-            # More red at bottom, more yellow at top
-            red = int(intensity * (1 - height_factor * 0.3))
-            green = int(intensity * 0.4 * (1 - height_factor * 0.2))
-            blue = int(intensity * 0.1)
-            
-            self.led_array[i] = [
-                min(255, red),
-                min(255, green),
-                min(255, blue)
-            ]
+        self.step_timer += inputs["time_delta"]
+        while self.step_timer >= 1 / STEPS_PER_SECOND:
+            self.step_timer -= 1 / STEPS_PER_SECOND
+            self.step()
+
+        for i in range(len(self.led_array)):
+            self.led_array[i] = heat_colour(self.heat[i])
