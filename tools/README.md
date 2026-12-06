@@ -21,7 +21,9 @@ tools/venv/bin/pip install opencv-python
    to try the next camera, `q` to quit. It prints the camera number to use.
 4. Map: `tools/venv/bin/python tools/map_tree.py --camera N --host you@xmaslights.local`.
    It pauses Ellie D, lights each LED in turn (about two minutes), and starts Ellie D again.
-   The first time, macOS asks to let the terminal use the camera.
+   The first time, macOS asks to let the terminal use the camera. Every photo is kept in
+   `tools/map_photos/`, so `--again` remakes the map from them without the tree, e.g. after
+   changing `MIN_BRIGHTER` (LEDs fainter than that are taken to be glow, not the LED itself).
 5. Check `tools/tree_map_area.jpg` (only the tree should show: that's where it looked) and
    `tools/tree_map_check.jpg`: every LED is circled and numbered, green where the
    camera saw it, red where it was guessed from its neighbours. Then commit

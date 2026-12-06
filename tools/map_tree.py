@@ -10,6 +10,7 @@ Desktop only: needs OpenCV, in its own environment (see tools/README.md).
 
   tools/venv/bin/python tools/map_tree.py --preview   # line up the camera
   tools/venv/bin/python tools/map_tree.py             # map the tree
+  tools/venv/bin/python tools/map_tree.py --again     # remake the map from the saved photos
 """
 
 import argparse
@@ -24,10 +25,11 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAP_FILE = os.path.join(REPO, "config", "tree_map.py")
 CHECK_PHOTO = os.path.join(REPO, "tools", "tree_map_check.jpg")
 TREE_PHOTO = os.path.join(REPO, "tools", "tree_map_area.jpg")      # where it searched
+PHOTOS = os.path.join(REPO, "tools", "map_photos")    # every photo taken, to analyse --again
 
 LED_COUNT = 150
 SETTLE = 0.5        # seconds for the camera to catch up after an LED changes
-MIN_BRIGHTER = 40   # how much brighter than the dark photo a spot must be to count
+MIN_BRIGHTER = 85   # brighter than this is the LED itself; less is its glow on something else
 TREE_MARGIN = 60    # pixels around the lit tree to search, for LEDs hidden in the branches
 
 
@@ -69,21 +71,21 @@ def find_tree(lit, dark):
     """Where the tree is in the picture: everywhere that got brighter with
     all the LEDs on, plus a margin. Searching only there means other lights
     in the room (a TV backlight, a lamp) can't be mistaken for an LED."""
-    brighter = cv2.subtract(cv2.cvtColor(lit, cv2.COLOR_BGR2GRAY), dark)
-    _, tree = cv2.threshold(cv2.GaussianBlur(brighter, (15, 15), 0), 20, 255, cv2.THRESH_BINARY)
+    brighter = cv2.GaussianBlur(cv2.subtract(cv2.cvtColor(lit, cv2.COLOR_BGR2GRAY), dark), (15, 15), 0)
+    # The LEDs themselves, not the glow they cast on the walls: a share of the brightest
+    _, brightest, _, _ = cv2.minMaxLoc(brighter)
+    _, tree = cv2.threshold(brighter, max(20, brightest * 0.3), 255, cv2.THRESH_BINARY)
     grow = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * TREE_MARGIN, 2 * TREE_MARGIN))
     return cv2.dilate(tree, grow)
 
 
 def find_led(frame, dark, tree):
-    """Where the lit LED is, in pixels, or None if it can't be seen."""
+    """Where the brightest spot is, in pixels, and how much brighter it got."""
     brighter = cv2.subtract(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), dark)
     brighter = cv2.GaussianBlur(brighter, (15, 15), 0)   # one bright spot, not stray pixels
     brighter = cv2.bitwise_and(brighter, tree)           # and only on the tree
     _, brightest, _, where = cv2.minMaxLoc(brighter)
-    if brightest < MIN_BRIGHTER:
-        return None
-    return where
+    return where, brightest
 
 
 def fill_gaps(pixels):
@@ -174,25 +176,39 @@ def preview(number):
         number = (number + 1) % 4
 
 
-def map_tree(number, host, folder):
+def photo_file(name):
+    return os.path.join(PHOTOS, name + ".jpg")
+
+
+def capture(number, host, folder):
+    """Take every photo the map needs and save them in PHOTOS."""
+    os.makedirs(PHOTOS, exist_ok=True)
     camera = open_camera(number)
     tree = Tree(host, folder)
     try:
-        tree.show("off")
-        dark = cv2.cvtColor(photo(camera), cv2.COLOR_BGR2GRAY)
-        tree.show("all")
-        reference = photo(camera)
-        tree_area = find_tree(reference, dark)
-        cv2.imwrite(TREE_PHOTO, cv2.bitwise_and(reference, reference, mask=tree_area))
-
-        pixels = []
-        for i in range(LED_COUNT):
-            tree.show(str(i))
-            pixels.append(find_led(photo(camera), dark, tree_area))
-            print("LED {:3}: {}".format(i, pixels[-1] or "not seen"))
+        for name in ["off", "all"] + [str(i) for i in range(LED_COUNT)]:
+            tree.show(name)
+            cv2.imwrite(photo_file(name), photo(camera))
+            print("Photo:", name, end="\r", flush=True)
     finally:
         tree.close()
         camera.release()
+    print()
+
+
+def analyse():
+    """Make the map from the saved photos."""
+    dark = cv2.cvtColor(cv2.imread(photo_file("off")), cv2.COLOR_BGR2GRAY)
+    reference = cv2.imread(photo_file("all"))
+    tree_area = find_tree(reference, dark)
+    cv2.imwrite(TREE_PHOTO, cv2.bitwise_and(reference, reference, mask=tree_area))
+
+    pixels = []
+    for i in range(LED_COUNT):
+        where, brightest = find_led(cv2.imread(photo_file(str(i))), dark, tree_area)
+        seen = brightest >= MIN_BRIGHTER
+        pixels.append(where if seen else None)
+        print("LED {:3}: {} brighter by {:3.0f}{}".format(i, where, brightest, "" if seen else "  (not seen)"))
 
     guessed = [i for i, p in enumerate(pixels) if p is None]
     filled = fill_gaps(pixels)
@@ -208,9 +224,12 @@ if __name__ == "__main__":
     parser.add_argument("--camera", type=int, default=0, help="camera number (see --preview)")
     parser.add_argument("--host", default="xmaslights.local", help="the Pi, as ssh knows it")
     parser.add_argument("--folder", default="ellied", help="Ellie D's checkout on the Pi")
+    parser.add_argument("--again", action="store_true", help="make the map again from the saved photos")
     args = parser.parse_args()
 
     if args.preview:
         preview(args.camera)
     else:
-        map_tree(args.camera, args.host, args.folder)
+        if not args.again:
+            capture(args.camera, args.host, args.folder)
+        analyse()
