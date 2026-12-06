@@ -6,11 +6,12 @@ try:
 except ImportError:
     Adafruit_NeoPixel = None
 
-from strips import clamp
+from strips import clamp, gamma_table
 
 class LedStrip:
     def __init__(self, config):
         self.led_count = config.LED_COUNT
+        self.gamma = gamma_table(config.GAMMA)
 
         if Adafruit_NeoPixel is None:
             print("Simulator: vrtneopixel isn't installed, so nothing will be shown")
@@ -24,8 +25,10 @@ class LedStrip:
         if self.strip is None:
             return
 
+        gamma = self.gamma
+
         for i in range(self.led_count):
             r, g, b = led_array[i]
-            self.strip.setPixelColorRGB(i, clamp(r), clamp(g), clamp(b))
+            self.strip.setPixelColorRGB(i, gamma[clamp(r)], gamma[clamp(g)], gamma[clamp(b)])
 
         self.strip.show()

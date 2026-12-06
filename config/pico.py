@@ -14,4 +14,8 @@ SPI_BAUDRATE = 1000000
 
 BRIGHTNESS = 8      # the APA102's own global brightness: 0 to 31
 
+# Gamma correction makes fades and dim colours look more natural (see
+# strips/gamma_table). 1.0 is off. On trial, not yet decided.
+GAMMA = 1.0
+
 FPS = 50
