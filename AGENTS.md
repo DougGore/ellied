@@ -121,7 +121,7 @@ How it fits together:
 - An original Raspberry Pi Pico (RP2040, MicroPython) drives a separate, standalone APA102 strip. It **shares
   the same loop and pixlets** as the tree, so both platforms and strip types are deployed and
   maintained from one codebase. The prototype was unstable, probably wiring, power or signal
-  levels (see `pico/README.md`). The original is preserved in commit `3d1073a`.
+  levels (see `pico/README.md`). The original is preserved in commit `88e4a70`.
 
 ## Architecture decisions
 
