@@ -10,7 +10,7 @@ for folder in pixlets config strips; do
     mpremote mkdir :$folder
 done
 
-mpremote cp ellied.py clock.py pixlet_manager.py :
+mpremote cp ellied.py clock.py layout.py pixlet_manager.py :
 mpremote cp pixlets/*.py :pixlets/
 mpremote cp config/__init__.py config/pico.py :config/
 mpremote cp strips/__init__.py strips/apa102.py :strips/
