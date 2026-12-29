@@ -69,15 +69,23 @@ class SantasSleigh:
                 int(brightness * 0.1)   # Slight blue
             ]
         
-        # Add magical sparkle dust trail behind
-        for i in range(1, 20):
-            dust_pos = (sleigh_position - santa_sleigh_length - i) % self.num_leds
-            led_idx = int(dust_pos)
-            
-            # Fading sparkle - warm white with decreasing brightness. Each speck
-            # twinkles at its own speed so the trail glitters rather than pulses
-            sparkle = max(0, sin(t * (7 + i * 1.3) + i * 2.4))  # Twinkling
-            brightness = int(255 * sparkle * (1 - i / 20))  # Fade with distance
+        # Add magical sparkle dust trail behind. The dust stays on the LED where it
+        # fell and fades there: if it moved with the sleigh, every LED would jump
+        # to a different speck's brightness each time the sleigh moved on
+        trail_length = 20
+        for i in range(trail_length):
+            led_idx = (int(sleigh_position) - santa_sleigh_length - i) % self.num_leds
+
+            # Fade smoothly as the sleigh moves away, even between LEDs
+            distance = i + sleigh_position % 1
+            fade = 1 - distance / trail_length
+
+            # Warm white, nearly dark between short bright glints so the dust stands
+            # out from the solid sleigh. Each LED has its own speed and strength
+            wave = (1 + sin(t * (8 + led_idx % 7) + led_idx * 2.4)) / 2
+            strength = 0.4 + 0.6 * (led_idx * 2 % 5) / 4
+            sparkle = strength * (0.05 + 0.95 * wave ** 3)
+            brightness = int(255 * sparkle * fade)
             
             # Blend with existing color (magic dust sparkles)
             r, g, b = self.led_array[led_idx]
