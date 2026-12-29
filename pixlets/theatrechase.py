@@ -1,4 +1,5 @@
-STEPS_PER_SECOND = 20   # the classic theatre chase steps every 50ms
+STEPS_PER_SECOND = 3    # the classic 20 (every 50ms) is far too intense on the tree
+FADE = 0.5              # how much of each step is spent fading to the next
 
 class TheatreChase:
     FX_NAME = "Theatre chase"
@@ -6,16 +7,25 @@ class TheatreChase:
 
     def __init__(self, led_array):
         self.led_array = led_array
-        self.red = 255
-        self.green = 255
-        self.blue = 255
+        # Soft warm white: full white is too harsh
+        self.red = 170
+        self.green = 125
+        self.blue = 70
 
     def render(self, inputs):
         # Every third LED is lit, and the pattern steps along one LED at a time
-        step = int(inputs["time"] * STEPS_PER_SECOND) % 3
+        position = inputs["time"] * STEPS_PER_SECOND
+        step = int(position) % 3
+
+        # Hold steady, then fade over to the next LED at the end of the step
+        mix = max(0, (position % 1 - (1 - FADE)) / FADE)
 
         for i in range(len(self.led_array)):
             if i % 3 == step:
-                self.led_array[i] = [self.red, self.green, self.blue]
+                level = 1 - mix
+            elif i % 3 == (step + 1) % 3:
+                level = mix
             else:
-                self.led_array[i] = [0, 0, 0]
+                level = 0
+
+            self.led_array[i] = [int(self.red * level), int(self.green * level), int(self.blue * level)]
