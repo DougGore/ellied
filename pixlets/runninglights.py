@@ -12,7 +12,7 @@ class RunningLights:
         self.blue = 255
 
     def render(self, inputs):
-        t = inputs["time"] * 16
+        t = inputs["time"] * 5   # LEDs per second the lights run at
         Fs = len(self.led_array)
 
         for i in range(Fs):
