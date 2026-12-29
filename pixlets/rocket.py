@@ -39,16 +39,11 @@ class Rocket:
 
     def fadeToBlack(self, ledNo, fadeValue):
         r, g, b = self.led_array[ledNo]
-        
-        r = int(r)
-        g = int(g)
-        b = int(b)
+        keep = (256 - fadeValue) / 256
 
-        r = max(0, r - int(r * fadeValue / 256))
-        g = max(0, g - int(g * fadeValue / 256))
-        b = max(0, b - int(b * fadeValue / 256))
-
-        self.led_array[ledNo] = [r, g, b]
+        # Round what's left down, not the amount taken off, or dim LEDs stick
+        # at 3 and never go out
+        self.led_array[ledNo] = [int(r * keep), int(g * keep), int(b * keep)]
 
     def render(self, inputs):
         """Draw rocket climbing, then bursting into fireworks."""
